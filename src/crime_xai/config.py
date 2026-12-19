@@ -111,6 +111,17 @@ class AcsSpec:
 
 
 @dataclass(frozen=True)
+class LicenseSpec:
+    url: str
+    file: Path
+    snapshot: date
+    # class -> {"license_description": names, optional "business_activity": prefixes}
+    classes: dict[str, dict[str, tuple[str, ...]]]
+    radius_m: float
+    margin_m: float
+
+
+@dataclass(frozen=True)
 class PoiSpec:
     url: str
     classes: dict[str, dict[str, tuple[str, ...]]]
@@ -163,6 +174,7 @@ class DataConfig:
     weather: WeatherSpec
     acs: AcsSpec
     poi: PoiSpec
+    licenses: LicenseSpec
     smart_location_url: str
     history: HistoryFeatureSpec
     paths: Paths
@@ -220,6 +232,17 @@ def load_data_config(path: str | Path) -> DataConfig:
             },
             radius_m=float(cfg["poi"]["radius_m"]),
             margin_m=float(cfg["poi"]["margin_m"]),
+        ),
+        licenses=LicenseSpec(
+            url=cfg["business_licenses"]["url"],
+            file=Path(cfg["business_licenses"]["file"]),
+            snapshot=_as_date(cfg["business_licenses"]["snapshot"]),
+            classes={
+                name: {key: tuple(str(v) for v in values) for key, values in rule.items()}
+                for name, rule in cfg["business_licenses"]["classes"].items()
+            },
+            radius_m=float(cfg["business_licenses"]["radius_m"]),
+            margin_m=float(cfg["business_licenses"]["margin_m"]),
         ),
         smart_location_url=cfg["smart_location"]["url"],
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),

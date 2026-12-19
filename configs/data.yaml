@@ -115,6 +115,23 @@ poi:
   radius_m: 400
   margin_m: 2000
 
+business_licenses:
+  # BACP business licenses 2002-present (r5kz-chrr), all columns so the URL does not depend on API
+  # field names; license types and dates are filtered when the file is read. The old
+  # /api/views/.../rows.csv export is deprecated by Socrata.
+  url: https://data.cityofchicago.org/resource/r5kz-chrr.csv?%24order=%3Aid&%24limit=3000000
+  file: chicago_business_licenses.csv
+  # Licenses in force on the OSM snapshot date, one point per business site and class.
+  snapshot: 2018-01-01
+  classes:
+    bar: {license_description: [Tavern]}
+    liquor_store: {license_description: [Package Goods]}
+    food: {license_description: [Retail Food Establishment]}
+    # Limited Business License also covers offices and services; keep the retail activities.
+    shop: {license_description: [Limited Business License], business_activity: [Retail Sale]}
+  radius_m: 400
+  margin_m: 2000
+
 smart_location:
   # EPA Smart Location Database v3 (2021): D3B intersection density, D2A_EPHHM land-use mix.
   url: https://edg.epa.gov/EPADataCommons/public/OA/SLD/SmartLocationDatabaseV3.zip

@@ -40,6 +40,7 @@ def curl_commands(
         *(acs_files if census_key else []),
         (acs.block_groups_path(cfg), cfg.acs.block_groups_url),
         (poi.osm_path(cfg), cfg.poi.url),
+        (cfg.paths.raw / cfg.licenses.file, cfg.licenses.url),
         (_by_name(cfg, cfg.smart_location_url), cfg.smart_location_url),
     ]
     if missing:

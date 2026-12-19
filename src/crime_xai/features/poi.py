@@ -13,7 +13,7 @@ import shapely
 from pyproj import Transformer
 from scipy.spatial import cKDTree
 
-from crime_xai.config import DataConfig, PoiSpec, load_data_config
+from crime_xai.config import DataConfig, LicenseSpec, PoiSpec, load_data_config
 from crime_xai.features.grid import make_grid
 from crime_xai.ingest.chicago_boundary import load_boundary
 
@@ -28,7 +28,7 @@ def features_path(cfg: DataConfig) -> Path:
     return cfg.paths.interim / f"poi_{int(cfg.cell_size_m)}m.parquet"
 
 
-def feature_names(spec: PoiSpec) -> list[str]:
+def feature_names(spec: PoiSpec | LicenseSpec) -> list[str]:
     return [f"{kind}_{name}" for name in spec.classes for kind in ("dist", "cnt")]
 
 
@@ -63,7 +63,9 @@ def read_pois(path: Path, spec: PoiSpec) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["class", "lon", "lat"])
 
 
-def poi_features(centres: np.ndarray, points: pd.DataFrame, spec: PoiSpec) -> pd.DataFrame:
+def poi_features(
+    centres: np.ndarray, points: pd.DataFrame, spec: PoiSpec | LicenseSpec
+) -> pd.DataFrame:
     """Distance (m) from each cell centre to the nearest POI of each class and the number of
     POIs within `radius_m`. `points` has projected `x`, `y` columns."""
     out = {}
@@ -77,28 +79,36 @@ def poi_features(centres: np.ndarray, points: pd.DataFrame, spec: PoiSpec) -> pd
     return pd.DataFrame(out)[feature_names(spec)]
 
 
-def run(cfg: DataConfig) -> Path:
+def write_cell_features(
+    cfg: DataConfig, points: pd.DataFrame, spec: PoiSpec | LicenseSpec, out: Path
+) -> Path:
+    """Project lon/lat points, keep those within `margin_m` of the city and write per-cell
+    distance and count features to `out`."""
     boundary = load_boundary(cfg).to_crs(cfg.crs)
     grid = make_grid(boundary, cfg.cell_size_m)
-    pois = read_pois(osm_path(cfg), cfg.poi)
     to_xy = Transformer.from_crs("EPSG:4326", cfg.crs, always_xy=True)
-    pois["x"], pois["y"] = to_xy.transform(pois["lon"].to_numpy(), pois["lat"].to_numpy())
-    near = boundary.union_all().buffer(cfg.poi.margin_m)
-    pois = pois[shapely.contains_xy(near, pois["x"], pois["y"])]
+    points = points.assign(x=0.0, y=0.0)
+    points["x"], points["y"] = to_xy.transform(points["lon"].to_numpy(), points["lat"].to_numpy())
+    near = boundary.union_all().buffer(spec.margin_m)
+    points = points[shapely.contains_xy(near, points["x"], points["y"])]
 
     centres = shapely.get_coordinates(grid.cells.geometry.centroid)
-    features = poi_features(centres, pois, cfg.poi)
-    for name in cfg.poi.classes:
+    features = poi_features(centres, points, spec)
+    for name in spec.classes:
         features[f"dist_{name}"] = features[f"dist_{name}"].astype(np.float32)
         features[f"cnt_{name}"] = features[f"cnt_{name}"].astype(np.int16)
     table = pd.concat(
         [grid.cells[["cell_id", "row", "col"]].reset_index(drop=True), features], axis=1
     )
-    out = features_path(cfg)
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_parquet(out, index=False)
-    log.info("POIs by class: %s -> %s", pois["class"].value_counts().to_dict(), out)
+    log.info("points by class: %s -> %s", points["class"].value_counts().to_dict(), out)
     return out
+
+
+def run(cfg: DataConfig) -> Path:
+    pois = read_pois(osm_path(cfg), cfg.poi)
+    return write_cell_features(cfg, pois, cfg.poi, features_path(cfg))
 
 
 def main() -> None:

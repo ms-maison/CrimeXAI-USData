@@ -15,7 +15,7 @@ import pandas as pd
 from pyproj import Transformer
 
 from crime_xai.config import DataConfig, LanduseSpec, load_data_config
-from crime_xai.features import acs, landuse, poi, temporal
+from crime_xai.features import acs, landuse, licenses, poi, temporal
 from crime_xai.features.crime_history import history_features, weekly_counts
 from crime_xai.features.grid import Grid, make_grid
 from crime_xai.features.weeks import (
@@ -181,6 +181,11 @@ def run(cfg: DataConfig) -> Path:
     cell_tables = [
         (acs.features_path(cfg), acs.FEATURES, "crime_xai.features.acs"),
         (poi.features_path(cfg), poi.feature_names(cfg.poi), "crime_xai.features.poi"),
+        (
+            licenses.features_path(cfg),
+            poi.feature_names(cfg.licenses),
+            "crime_xai.features.licenses",
+        ),
     ]
     for path, columns, module in cell_tables:
         panel = attach_cells(panel, grid, pd.read_parquet(path), columns, module)
