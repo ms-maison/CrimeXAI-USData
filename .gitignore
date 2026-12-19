@@ -23,6 +23,7 @@ experiments/**/ckpt/
 
 # Papers (copyrighted, keep locally)
 *.pdf
+*_ESM.*
 
 # Secrets
 .env
