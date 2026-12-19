@@ -80,12 +80,13 @@ class AcsSpec:
     variables: tuple[str, ...]
     block_groups_url: str
 
-    def api_url(self, county: str) -> str:
-        return (
+    def api_url(self, county: str, key: str | None = None) -> str:
+        url = (
             f"https://api.census.gov/data/{self.year}/acs/acs5"
             f"?get=GEO_ID,{','.join(self.variables)}"
             f"&for=block%20group:*&in=state:{self.state}&in=county:{county}&in=tract:*"
         )
+        return f"{url}&key={key}" if key else url
 
     def file(self, county: str) -> Path:
         return Path(f"acs{self.year}_5y/bg_{self.state}{county}.json")

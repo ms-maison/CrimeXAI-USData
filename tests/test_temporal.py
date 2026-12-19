@@ -92,8 +92,32 @@ def test_read_ghcnd_converts_tenths_of_mm(tmp_path):
     assert read_ghcnd(path).loc["2019-01-01", "prcp_mm"] == pytest.approx(25.4)
 
 
+def _outputs(lines):
+    return [line.split(" -o ")[1].split(" ")[0] for line in lines]
+
+
 def test_curl_commands_list_each_raw_file_once(data_config):
-    outputs = [line.split(" -o ")[1].split(" ")[0] for line in curl_commands(data_config)]
+    lines = curl_commands(data_config, census_key="abc")
+    outputs = _outputs(lines)
     assert len(outputs) == len(set(outputs))
     assert sum(o.startswith("noaa_gsod/") for o in outputs) == 6
-    assert sum(o.startswith("acs2019_5y/") for o in outputs) == len(data_config.acs.counties)
+    acs = [line for line in lines if " -o acs2019_5y/" in line]
+    assert len(acs) == len(data_config.acs.counties)
+    assert all(line.endswith("&key=abc'") for line in acs)
+
+
+def test_curl_commands_leave_out_acs_without_key(data_config):
+    assert not any(o.startswith("acs") for o in _outputs(curl_commands(data_config)))
+
+
+def test_curl_commands_skip_files_already_downloaded(data_config, tmp_path):
+    cfg = replace(data_config, paths=replace(data_config.paths, raw=tmp_path))
+    (tmp_path / "noaa_ghcnd").mkdir()
+    (tmp_path / "noaa_ghcnd" / "USW00094846.csv").touch()
+    (tmp_path / "cb_2019_17_place_500k").mkdir()
+
+    outputs = _outputs(curl_commands(cfg, missing=True))
+
+    assert "noaa_ghcnd/USW00094846.csv" not in outputs
+    assert "cb_2019_17_place_500k.zip" not in outputs
+    assert "noaa_gsod/72530094846_2014.csv" in outputs

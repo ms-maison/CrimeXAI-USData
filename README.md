@@ -57,7 +57,7 @@ mkdir -p ~/chicago_raw && cd ~/chicago_raw
 scp -r '<user>@<server>:~/chicago_raw/*' data/raw/
 ```
 
-Bước 2 chỉ cần `curl`, không cần Python hay repo. Server chạy Windows thì thêm `--windows` ở bước 1 để in lệnh `curl.exe` cho PowerShell. Danh sách đã gồm cả nguồn cho các nhóm biến chưa dựng (ACS, OSM, EPA Smart Location Database), tổng cộng khoảng 1 GB. Sau khi đổi thời kỳ trong `configs/data.yaml`, cần in lại lệnh ở bước 1 vì tên file và câu truy vấn thay đổi theo.
+Bước 2 chỉ cần `curl`, không cần Python hay repo. Server chạy Windows thì thêm `--windows` ở bước 1 để in lệnh `curl.exe` cho PowerShell. Danh sách đã gồm cả nguồn cho các nhóm biến chưa dựng (ACS, OSM, EPA Smart Location Database), tổng cộng khoảng 1 GB. Thêm `--missing` để chỉ in các file chưa có trong `data/raw/`. File ACS cần Census API key miễn phí (https://api.census.gov/data/key_signup.html): đặt `CENSUS_API_KEY` trước khi chạy bước 1, nếu không các dòng ACS bị bỏ qua. Không commit key. Sau khi đổi thời kỳ trong `configs/data.yaml`, cần in lại lệnh ở bước 1 vì tên file và câu truy vấn thay đổi theo.
 
 Kết quả:
 
