@@ -6,8 +6,8 @@ import json
 import pytest
 
 from crime_xai.config import load_data_config
-from crime_xai.features.build import sha256sum
 from crime_xai.kaggle_dataset import check_manifest, stage
+from crime_xai.provenance import sha256sum
 
 
 def write_processed(tmp_path, version="abc1234"):

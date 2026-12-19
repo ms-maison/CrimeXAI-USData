@@ -10,7 +10,7 @@ from pathlib import Path
 from requests import HTTPError
 
 from crime_xai.config import DataConfig, load_data_config
-from crime_xai.features.build import sha256sum
+from crime_xai.provenance import sha256sum
 
 log = logging.getLogger(__name__)
 

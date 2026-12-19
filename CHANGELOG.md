@@ -18,3 +18,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Hình thái đô thị từ EPA Smart Location Database v3: `intersection_density` (D3B), `landuse_mix` (D2A_EPHHM).
 - Báo cáo dữ liệu `reports/data_report.md` sinh từ panel và `manifest.json`.
 - Upload lên Kaggle Dataset private `thesonmai/crimexai-chicago-panel` (version 1: panel dựng từ commit `13ba01d`), giấy phép ODbL vì có biến từ OpenStreetMap.
+- E1 baseline: LR và XGBoost hai nhánh (undersample + Platt; `scale_pos_weight`), notebook Kaggle chạy CPU.

@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
-import subprocess
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,6 +25,7 @@ from crime_xai.features.weeks import (
     week_starts,
 )
 from crime_xai.ingest import chicago_boundary, chicago_crime
+from crime_xai.provenance import code_version, sha256sum
 
 log = logging.getLogger(__name__)
 
@@ -121,24 +120,6 @@ def attach_cells(
     return panel.merge(
         table[["cell_id", *columns]], on="cell_id", how="left", validate="many_to_one"
     )
-
-
-def sha256sum(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def code_version() -> str | None:
-    try:
-        out = subprocess.run(
-            ["git", "describe", "--always", "--dirty"], capture_output=True, text=True, check=True
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return None
-    return out.stdout.strip()
 
 
 def panel_summary(panel: pd.DataFrame, cfg: DataConfig, n_grid_cells: int) -> dict:

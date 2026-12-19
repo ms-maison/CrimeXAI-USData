@@ -1,0 +1,28 @@
+# E1: replicate P1 with a logistic baseline and XGBoost in two branches.
+seed: 42
+logistic:
+  c: 1.0  # inverse L2 strength
+  max_iter: 2000
+  # Non-negative features with train skewness above this get log1p before scaling.
+  log_skew: 2.0
+xgboost:
+  params:
+    objective: binary:logistic
+    eval_metric: aucpr
+    tree_method: hist
+    max_depth: 6
+    learning_rate: 0.05
+    min_child_weight: 1
+    gamma: 0.0
+    subsample: 0.8
+    colsample_bytree: 0.8
+  num_boost_round: 3000
+  # Stops on PR-AUC of val 2018.
+  early_stopping_rounds: 100
+  branches:
+    # P1: random undersampling of train negatives, Platt scaling after training.
+    undersample: {negatives_per_positive: 1.0}
+    # No resampling; positives weighted by the train negative/positive ratio.
+    weighted: {}
+# Sensitivity on edge cells, evaluated on test only.
+city_share_min: 0.5

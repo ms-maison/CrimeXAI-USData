@@ -92,6 +92,23 @@ Panel được dùng để train qua Kaggle Dataset private `thesonmai/crimexai-
 
 Lệnh chép panel, lưới, `manifest.json` và báo cáo vào `data/kaggle_upload/`, rồi tạo version mới (lần đầu thì tạo dataset). Lệnh dừng nếu file không khớp sha256 trong manifest hoặc panel được dựng khi còn thay đổi chưa commit. Thêm `--stage-only` để chỉ chuẩn bị thư mục. Cần token Kaggle (`make kaggle-token`).
 
+## Thí nghiệm E1 (baseline)
+
+LR và XGBoost hai nhánh: (a) undersample tập train rồi hiệu chỉnh Platt trên val như P1; (b) `scale_pos_weight`, không resample. Tham số ở `configs/e1.yaml`; XGBoost dừng sớm theo PR-AUC trên val 2018, kết quả báo trên test 2019 và trên các ô có `city_share ≥ 0.5`.
+
+```bash
+.venv/bin/python -m crime_xai.experiments.e1_baseline            # chạy local, CPU
+```
+
+Trên Kaggle, notebook `kaggle/e1_baseline/` clone repo, cài package bằng `--no-deps`, đọc panel từ Kaggle Dataset và ghi `results/e1_<mô hình>.json` (metric, cấu hình, sha256 của panel, commit, phiên bản thư viện), `predictions/` và `ckpt/` vào `/kaggle/working`:
+
+```bash
+.venv/bin/kaggle kernels push -p kaggle/e1_baseline
+.venv/bin/kaggle kernels output thesonmai/crimexai-e1-baseline -p experiments/kaggle/e1_baseline
+```
+
+Trên macOS, xgboost cần OpenMP: `brew install libomp`, hoặc chạy qua `make` (Makefile dùng thư viện OpenMP đi kèm scikit-learn).
+
 ## Cấu trúc
 
 ```

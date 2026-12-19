@@ -1,5 +1,11 @@
 PY := .venv/bin/python
 
+# xgboost on macOS needs an OpenMP runtime; without Homebrew's libomp, use the one bundled
+# with scikit-learn.
+ifeq ($(shell uname),Darwin)
+export DYLD_FALLBACK_LIBRARY_PATH := $(CURDIR)/.venv/lib/python3.11/site-packages/sklearn/.dylibs
+endif
+
 .PHONY: install lint format test test-network coverage check kaggle-token kaggle-check
 
 install:

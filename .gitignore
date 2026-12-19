@@ -16,7 +16,7 @@ data/*/*
 !data/*/.gitkeep
 
 # Large experiment artefacts
-experiments/ckpt/
+experiments/**/ckpt/
 *.parquet
 *.joblib
 *.pt
