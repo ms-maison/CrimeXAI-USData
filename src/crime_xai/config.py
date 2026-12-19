@@ -111,6 +111,28 @@ class AcsSpec:
 
 
 @dataclass(frozen=True)
+class PoiSpec:
+    url: str
+    classes: dict[str, dict[str, tuple[str, ...]]]
+    radius_m: float
+    margin_m: float
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        return tuple(sorted({key for tags in self.classes.values() for key in tags}))
+
+    def match(self, tags: dict[str, str]) -> list[str]:
+        return [
+            name
+            for name, wanted in self.classes.items()
+            if any(
+                key in tags and ("*" in values or tags[key] in values)
+                for key, values in wanted.items()
+            )
+        ]
+
+
+@dataclass(frozen=True)
 class HistoryFeatureSpec:
     lag_weeks: tuple[int, ...]
     rings: tuple[int, ...]
@@ -140,7 +162,7 @@ class DataConfig:
     landuse: LanduseSpec
     weather: WeatherSpec
     acs: AcsSpec
-    osm_url: str
+    poi: PoiSpec
     smart_location_url: str
     history: HistoryFeatureSpec
     paths: Paths
@@ -190,7 +212,15 @@ def load_data_config(path: str | Path) -> DataConfig:
             race_groups=tuple(cfg["acs"]["race_groups"]),
             block_groups_url=cfg["acs"]["block_groups_url"],
         ),
-        osm_url=cfg["osm"]["url"],
+        poi=PoiSpec(
+            url=cfg["poi"]["url"],
+            classes={
+                name: {key: tuple(str(v) for v in values) for key, values in tags.items()}
+                for name, tags in cfg["poi"]["classes"].items()
+            },
+            radius_m=float(cfg["poi"]["radius_m"]),
+            margin_m=float(cfg["poi"]["margin_m"]),
+        ),
         smart_location_url=cfg["smart_location"]["url"],
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),

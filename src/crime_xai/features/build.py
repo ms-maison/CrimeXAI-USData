@@ -15,7 +15,7 @@ import pandas as pd
 from pyproj import Transformer
 
 from crime_xai.config import DataConfig, LanduseSpec, load_data_config
-from crime_xai.features import acs, landuse, temporal
+from crime_xai.features import acs, landuse, poi, temporal
 from crime_xai.features.crime_history import history_features, weekly_counts
 from crime_xai.features.grid import Grid, make_grid
 from crime_xai.features.weeks import (
@@ -114,10 +114,12 @@ def attach_landuse(
     return panel.merge(lu, on="cell_id", how="inner"), keep
 
 
-def attach_acs(panel: pd.DataFrame, grid: Grid, table: pd.DataFrame) -> pd.DataFrame:
-    check_same_grid(table, grid, "crime_xai.features.acs")
+def attach_cells(
+    panel: pd.DataFrame, grid: Grid, table: pd.DataFrame, columns: list[str], module: str
+) -> pd.DataFrame:
+    check_same_grid(table, grid, module)
     return panel.merge(
-        table[["cell_id", *acs.FEATURES]], on="cell_id", how="left", validate="many_to_one"
+        table[["cell_id", *columns]], on="cell_id", how="left", validate="many_to_one"
     )
 
 
@@ -176,7 +178,12 @@ def run(cfg: DataConfig) -> Path:
     panel, keep = attach_landuse(panel, grid, shares, cfg.landuse)
     weeks = temporal.time_features(cfg, temporal.load_daily_weather(cfg))
     panel = panel.merge(weeks, on="week", how="left", validate="many_to_one")
-    panel = attach_acs(panel, grid, pd.read_parquet(acs.features_path(cfg)))
+    cell_tables = [
+        (acs.features_path(cfg), acs.FEATURES, "crime_xai.features.acs"),
+        (poi.features_path(cfg), poi.feature_names(cfg.poi), "crime_xai.features.poi"),
+    ]
+    for path, columns, module in cell_tables:
+        panel = attach_cells(panel, grid, pd.read_parquet(path), columns, module)
     gaps = panel.columns[panel.isna().any()]
     if len(gaps):
         raise ValueError(f"panel has missing values in {list(gaps)}")

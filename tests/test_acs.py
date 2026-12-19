@@ -11,7 +11,7 @@ from shapely.geometry import box
 
 from crime_xai.config import AcsSpec
 from crime_xai.features.acs import cell_features, fill_from_neighbours, interpolate, read_acs
-from crime_xai.features.build import attach_acs
+from crime_xai.features.build import attach_cells
 from crime_xai.features.grid import make_grid
 
 CRS = "EPSG:26916"
@@ -129,7 +129,7 @@ def test_cell_features_ratios_and_simpson_diversity():
     assert out.loc[1, ["unemployment", "renter_share", "vacancy", "diversity"]].isna().all()
 
 
-def test_attach_acs_rejects_table_from_another_grid(grid):
+def test_attach_cells_rejects_table_from_another_grid(grid):
     table = grid.cells[["cell_id", "row", "col"]].assign(row=lambda d: d["row"] + 1)
     with pytest.raises(ValueError, match="rerun crime_xai"):
-        attach_acs(pd.DataFrame({"cell_id": [0]}), grid, table)
+        attach_cells(pd.DataFrame({"cell_id": [0]}), grid, table, [], "crime_xai.features.acs")

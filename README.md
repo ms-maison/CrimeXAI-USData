@@ -17,6 +17,7 @@ Mô hình AI có khả năng giải thích cho dự báo burglary theo không gi
 | Sử dụng đất | CMAP 2015 Land Use Inventory v1.0, gộp thành 11 lớp, chỉ tính phần trong ranh giới thành phố; giữ ô có ≥ 5% diện tích đất ở như P1 |
 | Thời gian và thời tiết | Tuần ISO trong năm, tuần có ngày lễ liên bang; nhiệt độ và độ ẩm từ NOAA GSOD, lượng mưa từ NOAA GHCN-Daily (trạm O'Hare). Mặc định dùng thời tiết của chính tuần dự báo (`weather.lag_weeks: 0`) |
 | Kinh tế–xã hội | ACS 5 năm 2015–2019 cấp block group (Cook, DuPage), nội suy theo diện tích vào ô sau khi cắt theo ranh giới thành phố: mật độ dân số, thu nhập trung vị, tỷ lệ thất nghiệp, tỷ lệ thuê nhà, tỷ lệ nhà trống, chỉ số đa dạng Simpson. Thu nhập bị Census ẩn thì lấy trung bình các ô lân cận |
+| POI | OSM Illinois ngày 2018-01-01 (Geofabrik), 6 lớp hạ tầng: ngân hàng/ATM, trường học, khách sạn, ga tàu, trạm xe buýt, cảnh sát. Mỗi lớp có khoảng cách từ tâm ô đến POI gần nhất và số POI trong bán kính 400 m |
 | Lưới | 200 m, EPSG:26916 (UTM 16N) |
 | Đơn vị | ô × tuần (thứ Hai đến Chủ nhật); chỉ giữ các tuần đủ 7 ngày |
 
@@ -38,6 +39,7 @@ make check          # lint + test
 .venv/bin/python -m crime_xai.ingest.chicago_crime
 .venv/bin/python -m crime_xai.features.landuse
 .venv/bin/python -m crime_xai.features.acs
+.venv/bin/python -m crime_xai.features.poi
 .venv/bin/python -m crime_xai.features.build
 ```
 
@@ -67,8 +69,9 @@ Kết quả:
 - `data/interim/burglary_location_by_year.csv`: tỷ lệ từng nhãn `location_description` theo năm, để phát hiện nhãn bị đổi giữa các năm.
 - `data/interim/landuse_shares_200m.parquet`: tỷ lệ diện tích từng lớp sử dụng đất trong mỗi ô (chia cho diện tích cả ô, chỉ tính đất trong thành phố).
 - `data/interim/acs_200m.parquet`: các biến kinh tế–xã hội của mỗi ô.
+- `data/interim/poi_200m.parquet`: khoảng cách và số POI theo lớp của mỗi ô.
 - `data/processed/grid_200m.parquet`: lưới (GeoParquet), kèm tỷ lệ sử dụng đất và cột `kept`.
-- `data/processed/panel_<nhóm>.parquet`: bảng ô × tuần (chỉ các ô được giữ) gồm `n_events`, `y`, `split`, các biến lịch sử crime, `city_share`, `lu_*`, `week_of_year`, `holiday`, `temp_c`, `rh`, `prcp_mm`, `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`, dựng từ các nhóm trong `crime.target_groups`. Bảng chính là `panel_dwelling.parquet`; phân tích độ nhạy: `.venv/bin/python -m crime_xai.features.build --target-groups dwelling garage`.
+- `data/processed/panel_<nhóm>.parquet`: bảng ô × tuần (chỉ các ô được giữ) gồm `n_events`, `y`, `split`, các biến lịch sử crime, `city_share`, `lu_*`, `week_of_year`, `holiday`, `temp_c`, `rh`, `prcp_mm`, `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`, `dist_*`, `cnt_*`, dựng từ các nhóm trong `crime.target_groups`. Bảng chính là `panel_dwelling.parquet`; phân tích độ nhạy: `.venv/bin/python -m crime_xai.features.build --target-groups dwelling garage`.
 - `data/processed/manifest.json`: mỗi file panel một mục gồm số dòng, số ô, tỷ lệ dương theo split, kiểu cột, sha256 và commit đã dựng. Tên file giữ cố định, phiên bản do Kaggle Dataset quản lý.
 
 ## Cấu trúc

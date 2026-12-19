@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from crime_xai.config import DataConfig, load_data_config
-from crime_xai.features import acs, landuse, temporal
+from crime_xai.features import acs, landuse, poi, temporal
 from crime_xai.ingest import chicago_boundary, chicago_crime
 
 
@@ -39,7 +39,7 @@ def curl_commands(
         (temporal.ghcnd_path(cfg), cfg.weather.ghcnd_url),
         *(acs_files if census_key else []),
         (acs.block_groups_path(cfg), cfg.acs.block_groups_url),
-        (_by_name(cfg, cfg.osm_url), cfg.osm_url),
+        (poi.osm_path(cfg), cfg.poi.url),
         (_by_name(cfg, cfg.smart_location_url), cfg.smart_location_url),
     ]
     if missing:

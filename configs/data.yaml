@@ -98,9 +98,22 @@ acs:
   race_groups: [nh_white, nh_black, nh_aian, nh_asian, nh_pacific, nh_other, nh_multi, hispanic]
   block_groups_url: https://www2.census.gov/geo/tiger/GENZ2019/shp/cb_2019_17_bg_500k.zip
 
-osm:
-  # Last snapshot before the validation year, so later map edits do not reach val/test.
+poi:
+  # Last OSM snapshot before the validation year, so later map edits do not reach val/test.
   url: https://download.geofabrik.de/north-america/us/illinois/illinois-180101.osm.pbf
+  # class -> {OSM key: values}; "*" matches any value. A feature counts in every class it matches.
+  # Only infrastructure classes: OSM bars, liquor stores, restaurants and shops in 2018 are far
+  # sparser in low-income areas, so those come from business licenses instead.
+  classes:
+    bank_atm: {amenity: [bank, atm]}
+    school: {amenity: [school]}
+    hotel: {tourism: [hotel, motel, hostel, guest_house]}
+    rail_station: {railway: [station]}
+    bus_stop: {highway: [bus_stop]}
+    police: {amenity: [police]}
+  # Counts use a radius around the cell centre; distances also see POIs up to margin_m outside the city.
+  radius_m: 400
+  margin_m: 2000
 
 smart_location:
   # EPA Smart Location Database v3 (2021): D3B intersection density, D2A_EPHHM land-use mix.

@@ -13,3 +13,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Bảng đặt tên cố định `panel_<nhóm>.parquet` kèm `manifest.json`; phiên bản do Kaggle Dataset quản lý.
 - Biến thời gian `week_of_year`, `holiday` và thời tiết tuần `temp_c`, `rh`, `prcp_mm` (trạm O'Hare), lấy đúng tuần dự báo.
 - Biến kinh tế–xã hội từ ACS 2015–2019 cấp block group: `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`. Thu nhập thiếu ở 134 ô được giữ, lấy trung bình các ô lân cận. Build dừng nếu panel còn giá trị thiếu.
+- POI hạ tầng từ OSM (bản 2018-01-01), 6 lớp: `dist_<lớp>` (m, đến POI gần nhất, tính cả POI cách ranh giới tối đa 2 km) và `cnt_<lớp>` (số POI trong 400 m).
