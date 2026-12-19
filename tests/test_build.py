@@ -24,12 +24,36 @@ def small_config(data_config):
     )
 
 
-def _events_at(xy: list[tuple[float, float]], dates: list[str], crs: str) -> pd.DataFrame:
+def _events_at(
+    xy: list[tuple[float, float]], dates: list[str], crs: str, groups: list[str] | None = None
+) -> pd.DataFrame:
     to_lonlat = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
     lon, lat = to_lonlat.transform(*np.array(xy).T)
     return pd.DataFrame(
-        {"id": range(len(xy)), "date": pd.to_datetime(dates), "latitude": lat, "longitude": lon}
+        {
+            "id": range(len(xy)),
+            "date": pd.to_datetime(dates),
+            "location_group": groups or ["dwelling"] * len(xy),
+            "latitude": lat,
+            "longitude": lon,
+        }
     )
+
+
+@pytest.mark.parametrize(
+    ("target_groups", "expected"), [(("dwelling",), 1), (("dwelling", "garage"), 2)]
+)
+def test_panel_counts_only_target_groups(small_config, target_groups, expected):
+    cfg = replace(small_config, crime=replace(small_config.crime, target_groups=target_groups))
+    boundary = gpd.GeoDataFrame(geometry=[box(440_000, 4_630_000, 441_000, 4_631_000)], crs=cfg.crs)
+    events = _events_at(
+        [(440_100, 4_630_100), (440_300, 4_630_300), (440_500, 4_630_500)],
+        ["2014-03-04", "2014-03-12", "2014-03-12"],
+        cfg.crs,
+        ["dwelling", "garage", "yard"],
+    )
+    _, panel = build_crime_history(cfg, events, boundary)
+    assert panel["n_events"].sum() == expected
 
 
 def test_panel_targets_and_lags_line_up(small_config):
@@ -48,6 +72,7 @@ def test_panel_targets_and_lags_line_up(small_config):
     assert panel["week_start"].max() == pd.Timestamp("2014-06-23")
     assert set(panel["split"]) == {"train"}
     assert panel["y"].sum() == 2
+    assert panel["n_events"].sum() == 2
 
     cell = panel[panel["cell_id"] == grid.locate(np.array([440_100]), np.array([4_630_100]))[0]]
     cell = cell.set_index("week_start")

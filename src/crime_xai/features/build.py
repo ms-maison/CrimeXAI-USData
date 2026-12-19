@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import geopandas as gpd
@@ -43,7 +44,8 @@ def to_panel(
         }
     )
     panel["split"] = assign_split(panel["week_start"].dt.year.to_numpy(), splits)
-    panel["y"] = (counts[:, first_week:] > 0).ravel().astype(np.int8)
+    panel["n_events"] = counts[:, first_week:].ravel().astype(np.int16)
+    panel["y"] = (panel["n_events"] > 0).astype(np.int8)
     for name, values in features.items():
         panel[name] = values[:, first_week:].ravel().astype(np.float32)
     return panel
@@ -52,6 +54,7 @@ def to_panel(
 def build_crime_history(
     cfg: DataConfig, events: pd.DataFrame, boundary: gpd.GeoDataFrame
 ) -> tuple[Grid, pd.DataFrame]:
+    events = events[events["location_group"].isin(cfg.crime.target_groups)]
     grid = make_grid(boundary.to_crs(cfg.crs), cfg.cell_size_m)
     to_xy = Transformer.from_crs("EPSG:4326", cfg.crs, always_xy=True)
     x, y = to_xy.transform(events["longitude"].to_numpy(), events["latitude"].to_numpy())
@@ -69,7 +72,8 @@ def build_crime_history(
     weeks = week_index(events["date"], origin)
     counts = weekly_counts(cell_ids, weeks, grid.n_cells, n_weeks)
     log.info(
-        "%d cells, %d weeks, %d of %d events located in the grid",
+        "target %s: %d cells, %d weeks, %d of %d events located in the grid",
+        cfg.crime.target_name,
         grid.n_cells,
         n_weeks,
         int(counts.sum()),
@@ -81,12 +85,12 @@ def build_crime_history(
 
 def run(cfg: DataConfig) -> Path:
     events = pd.read_parquet(chicago_crime.clean_path(cfg))
-    boundary = gpd.read_file(chicago_boundary.boundary_path(cfg))
+    boundary = chicago_boundary.load_boundary(cfg)
     grid, panel = build_crime_history(cfg, events, boundary)
 
     cfg.paths.processed.mkdir(parents=True, exist_ok=True)
     grid.cells.to_parquet(cfg.paths.processed / f"grid_{int(cfg.cell_size_m)}m.parquet")
-    out = cfg.paths.processed / "crime_history.parquet"
+    out = cfg.paths.processed / f"crime_history_{cfg.crime.target_name}.parquet"
     panel.to_parquet(out, index=False)
     log.info(
         "panel %s, positive rate by split: %s",
@@ -99,9 +103,15 @@ def run(cfg: DataConfig) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the grid and crime-history panel.")
     parser.add_argument("--config", default="configs/data.yaml")
+    parser.add_argument(
+        "--target-groups", nargs="+", help="override crime.target_groups, e.g. dwelling garage"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    run(load_data_config(args.config))
+    cfg = load_data_config(args.config)
+    if args.target_groups:
+        cfg = replace(cfg, crime=replace(cfg.crime, target_groups=tuple(args.target_groups)))
+    run(cfg)
 
 
 if __name__ == "__main__":

@@ -18,22 +18,27 @@ crime:
   dataset_id: ijzp-q8t2
   primary_type: BURGLARY
   # Labels changed format around 2020; verify against the data each time the period changes.
-  residential_locations:
-    - RESIDENCE
-    - APARTMENT
-    - HOUSE
-    - CHA APARTMENT
-    - COACH HOUSE
-    - ROOMING HOUSE
-    - RESIDENCE-GARAGE
-    - RESIDENCE PORCH/HALLWAY
-    - RESIDENTIAL YARD (FRONT/BACK)
-    - RESIDENCE - GARAGE
-    - RESIDENCE - PORCH / HALLWAY
-    - RESIDENCE - YARD (FRONT / BACK)
+  location_groups:
+    dwelling:
+      - RESIDENCE
+      - APARTMENT
+      - CHA APARTMENT
+      - RESIDENCE PORCH/HALLWAY
+      - RESIDENCE - PORCH / HALLWAY
+    garage:
+      - RESIDENCE-GARAGE
+      - RESIDENCE - GARAGE
+    yard:
+      - RESIDENTIAL YARD (FRONT/BACK)
+      - RESIDENCE - YARD (FRONT / BACK)
+  # Garage burglary peaks on summer nights and has its own hotspots, so the main target is
+  # dwelling only; [dwelling, garage] is the sensitivity analysis.
+  target_groups: [dwelling]
 
 boundary:
-  url: https://data.cityofchicago.org/api/geospatial/ewy2-6yfk?method=export&format=GeoJSON
+  # Census cartographic boundary (clipped to the lake shore); the portal's map export returns no features.
+  url: https://www2.census.gov/geo/tiger/GENZ2019/shp/cb_2019_17_place_500k.zip
+  geoid: "1714000"
 
 history_features:
   lag_weeks: [1, 2, 4, 8, 52]

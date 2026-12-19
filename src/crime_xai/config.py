@@ -19,7 +19,24 @@ class Period:
 class CrimeSource:
     dataset_id: str
     primary_type: str
-    residential_locations: tuple[str, ...]
+    location_groups: dict[str, tuple[str, ...]]
+    target_groups: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        labels = self.all_labels
+        if len(labels) != len(set(labels)):
+            raise ValueError("a location label is listed in more than one group")
+        unknown = set(self.target_groups) - set(self.location_groups)
+        if not self.target_groups or unknown:
+            raise ValueError(f"target_groups must be non-empty groups, unknown: {sorted(unknown)}")
+
+    @property
+    def all_labels(self) -> list[str]:
+        return [label for labels in self.location_groups.values() for label in labels]
+
+    @property
+    def target_name(self) -> str:
+        return "+".join(self.target_groups)
 
 
 @dataclass(frozen=True)
@@ -48,6 +65,7 @@ class DataConfig:
     splits: dict[str, tuple[int, int]]
     crime: CrimeSource
     boundary_url: str
+    boundary_geoid: str
     history: HistoryFeatureSpec
     paths: Paths
 
@@ -69,9 +87,13 @@ def load_data_config(path: str | Path) -> DataConfig:
         crime=CrimeSource(
             dataset_id=cfg["crime"]["dataset_id"],
             primary_type=cfg["crime"]["primary_type"],
-            residential_locations=tuple(cfg["crime"]["residential_locations"]),
+            location_groups={
+                group: tuple(labels) for group, labels in cfg["crime"]["location_groups"].items()
+            },
+            target_groups=tuple(cfg["crime"]["target_groups"]),
         ),
         boundary_url=cfg["boundary"]["url"],
+        boundary_geoid=str(cfg["boundary"]["geoid"]),
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),
     )

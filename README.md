@@ -10,9 +10,10 @@ Mô hình AI có khả năng giải thích cho dự báo burglary theo không gi
 
 | Thành phần | Thiết lập |
 |---|---|
-| Crime | Chicago Data Portal `ijzp-q8t2`, `BURGLARY` tại nơi ở |
+| Crime | Chicago Data Portal `ijzp-q8t2`, `BURGLARY` tại nơi ở. Biến mục tiêu chính: nhóm `dwelling` (trong nhà); `dwelling+garage` dùng cho phân tích độ nhạy |
 | Thời gian | 2015–2019 (tải thêm 2014 để tính biến trễ 52 tuần) |
 | Chia dữ liệu | Train 2015–2017, val 2018, test 2019 |
+| Ranh giới | Census cartographic boundary 2019 (`cb_2019_17_place_500k`), place GEOID 1714000 |
 | Lưới | 200 m, EPSG:26916 (UTM 16N) |
 | Đơn vị | ô × tuần (thứ Hai đến Chủ nhật); chỉ giữ các tuần đủ 7 ngày |
 
@@ -31,15 +32,36 @@ make check          # lint + test
 
 ```bash
 .venv/bin/python -m crime_xai.ingest.chicago_boundary
-.venv/bin/python -m crime_xai.ingest.chicago_crime     # đặt SOCRATA_APP_TOKEN để tránh bị giới hạn tốc độ
+.venv/bin/python -m crime_xai.ingest.chicago_crime
 .venv/bin/python -m crime_xai.features.build
 ```
 
+Nếu đã có file thô trong `data/raw/`, hai lệnh `ingest` sẽ dùng file đó thay vì tải lại. Đặt `SOCRATA_APP_TOKEN` (tùy chọn) để tránh bị giới hạn tốc độ.
+
+### Khi cổng dữ liệu chặn IP (vd. IP Việt Nam bị lỗi 403)
+
+Tải file thô trên một máy truy cập được (vd. server ở Singapore), rồi chép về `data/raw/`:
+
+```bash
+# 1. Trên máy local: in ra các lệnh curl, URL lấy từ configs/data.yaml
+.venv/bin/python -m crime_xai.ingest.curl_commands
+
+# 2. Trên server: chạy các lệnh vừa in, trong một thư mục trống
+mkdir -p ~/chicago_raw && cd ~/chicago_raw
+#    (dán các lệnh curl ở đây)
+
+# 3. Trên máy local: chép file về rồi chạy ETL như trên
+scp '<user>@<server>:~/chicago_raw/*' data/raw/
+```
+
+Bước 2 chỉ cần `curl`, không cần Python hay repo. Sau khi đổi thời kỳ trong `configs/data.yaml`, cần in lại lệnh ở bước 1 vì tên file và câu truy vấn thay đổi theo.
+
 Kết quả:
 
-- `data/interim/burglary_residential.parquet`: các vụ đã lọc.
+- `data/interim/burglary_residential.parquet`: các vụ đã lọc, kèm cột `location_group` (`dwelling`, `garage`, `yard`).
+- `data/interim/burglary_location_by_year.csv`: tỷ lệ từng nhãn `location_description` theo năm, để phát hiện nhãn bị đổi giữa các năm.
 - `data/processed/grid_200m.parquet`: lưới (GeoParquet).
-- `data/processed/crime_history.parquet`: bảng ô × tuần gồm `y`, `split` và các biến lịch sử crime.
+- `data/processed/crime_history_<nhóm>.parquet`: bảng ô × tuần gồm `n_events`, `y`, `split` và các biến lịch sử crime, dựng từ các nhóm trong `crime.target_groups`. Phân tích độ nhạy: `.venv/bin/python -m crime_xai.features.build --target-groups dwelling garage`.
 
 ## Cấu trúc
 
