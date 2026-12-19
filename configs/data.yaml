@@ -62,6 +62,49 @@ landuse:
   # Khalfa et al. (2025) drop cells with less than 5% residential land.
   min_residential_share: 0.05
 
+weather:
+  # Chicago O'Hare. GSOD averages 24 hourly readings for temperature and dew point; its daily
+  # precipitation is shifted by one day against local dates, so precipitation comes from GHCN-Daily.
+  gsod_url: https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/{year}/72530094846.csv
+  gsod_file: noaa_gsod/72530094846_{year}.csv
+  ghcnd_url: https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/USW00094846.csv
+  ghcnd_file: noaa_ghcnd/USW00094846.csv
+  # 0 uses the observed weather of the target week, i.e. assumes a perfect 7-day forecast.
+  lag_weeks: 0
+
+acs:
+  # ACS 5-year 2015-2019, block groups. Chicago spans Cook (031) and, around O'Hare, DuPage (043).
+  year: 2019
+  state: "17"
+  counties: ["031", "043"]
+  variables:
+    - B01003_001E  # total population
+    - B19013_001E  # median household income
+    - B23025_003E  # civilian labor force
+    - B23025_005E  # unemployed
+    - B03002_001E  # total, Hispanic origin by race
+    - B03002_003E  # non-Hispanic white
+    - B03002_004E  # non-Hispanic Black
+    - B03002_005E  # non-Hispanic American Indian / Alaska Native
+    - B03002_006E  # non-Hispanic Asian
+    - B03002_007E  # non-Hispanic Pacific Islander
+    - B03002_008E  # non-Hispanic other race
+    - B03002_009E  # non-Hispanic two or more races
+    - B03002_012E  # Hispanic or Latino
+    - B25003_001E  # occupied housing units
+    - B25003_003E  # renter occupied
+    - B25002_001E  # housing units
+    - B25002_003E  # vacant
+  block_groups_url: https://www2.census.gov/geo/tiger/GENZ2019/shp/cb_2019_17_bg_500k.zip
+
+osm:
+  # Last snapshot before the validation year, so later map edits do not reach val/test.
+  url: https://download.geofabrik.de/north-america/us/illinois/illinois-180101.osm.pbf
+
+smart_location:
+  # EPA Smart Location Database v3 (2021): D3B intersection density, D2A_EPHHM land-use mix.
+  url: https://edg.epa.gov/EPADataCommons/public/OA/SLD/SmartLocationDatabaseV3.zip
+
 history_features:
   lag_weeks: [1, 2, 4, 8, 52]
   rings: [1, 2]

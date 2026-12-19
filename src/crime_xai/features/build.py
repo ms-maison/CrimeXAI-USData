@@ -15,7 +15,7 @@ import pandas as pd
 from pyproj import Transformer
 
 from crime_xai.config import DataConfig, LanduseSpec, load_data_config
-from crime_xai.features import landuse
+from crime_xai.features import landuse, temporal
 from crime_xai.features.crime_history import history_features, weekly_counts
 from crime_xai.features.grid import Grid, make_grid
 from crime_xai.features.weeks import (
@@ -163,6 +163,8 @@ def run(cfg: DataConfig) -> Path:
     grid, panel = build_crime_history(cfg, events, boundary)
     shares = pd.read_parquet(landuse.shares_path(cfg))
     panel, keep = attach_landuse(panel, grid, shares, cfg.landuse)
+    weeks = temporal.time_features(cfg, temporal.load_daily_weather(cfg))
+    panel = panel.merge(weeks, on="week", how="left", validate="many_to_one")
 
     cfg.paths.processed.mkdir(parents=True, exist_ok=True)
     cells = grid.cells.merge(shares.drop(columns=["row", "col"]), on="cell_id").assign(kept=keep)

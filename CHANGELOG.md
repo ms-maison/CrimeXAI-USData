@@ -11,3 +11,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Tỷ lệ 11 lớp sử dụng đất CMAP 2015 (`lu_*`), chỉ tính đất trong ranh giới thành phố; giữ ô có ≥ 5% đất ở (10.470 / 15.600 ô).
 - Cột `city_share`: phần diện tích ô nằm trong thành phố, dùng cho phân tích độ nhạy ở các ô biên.
 - Bảng đặt tên cố định `panel_<nhóm>.parquet` kèm `manifest.json`; phiên bản do Kaggle Dataset quản lý.
+- Biến thời gian `week_of_year`, `holiday` và thời tiết tuần `temp_c`, `rh`, `prcp_mm` (trạm O'Hare), lấy đúng tuần dự báo.

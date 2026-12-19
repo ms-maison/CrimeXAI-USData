@@ -8,10 +8,16 @@ from __future__ import annotations
 
 import argparse
 import shlex
+from pathlib import Path
+from urllib.parse import urlparse
 
 from crime_xai.config import DataConfig, load_data_config
-from crime_xai.features import landuse
+from crime_xai.features import landuse, temporal
 from crime_xai.ingest import chicago_boundary, chicago_crime
+
+
+def _by_name(cfg: DataConfig, url: str) -> Path:
+    return cfg.paths.raw / Path(urlparse(url).path).name
 
 
 def curl_commands(cfg: DataConfig, windows: bool = False) -> list[str]:
@@ -19,6 +25,12 @@ def curl_commands(cfg: DataConfig, windows: bool = False) -> list[str]:
         (chicago_crime.raw_csv_path(cfg), chicago_crime.export_url(cfg)),
         (chicago_boundary.boundary_path(cfg), cfg.boundary_url),
         (landuse.landuse_path(cfg), cfg.landuse.url),
+        *temporal.gsod_files(cfg).items(),
+        (temporal.ghcnd_path(cfg), cfg.weather.ghcnd_url),
+        *((cfg.paths.raw / cfg.acs.file(c), cfg.acs.api_url(c)) for c in cfg.acs.counties),
+        (_by_name(cfg, cfg.acs.block_groups_url), cfg.acs.block_groups_url),
+        (_by_name(cfg, cfg.osm_url), cfg.osm_url),
+        (_by_name(cfg, cfg.smart_location_url), cfg.smart_location_url),
     ]
     # PowerShell aliases `curl` to Invoke-WebRequest; single quotes work in both shells.
     exe = "curl.exe" if windows else "curl"

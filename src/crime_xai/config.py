@@ -64,6 +64,34 @@ class LanduseSpec:
 
 
 @dataclass(frozen=True)
+class WeatherSpec:
+    gsod_url: str
+    gsod_file: str
+    ghcnd_url: str
+    ghcnd_file: Path
+    lag_weeks: int
+
+
+@dataclass(frozen=True)
+class AcsSpec:
+    year: int
+    state: str
+    counties: tuple[str, ...]
+    variables: tuple[str, ...]
+    block_groups_url: str
+
+    def api_url(self, county: str) -> str:
+        return (
+            f"https://api.census.gov/data/{self.year}/acs/acs5"
+            f"?get=GEO_ID,{','.join(self.variables)}"
+            f"&for=block%20group:*&in=state:{self.state}&in=county:{county}&in=tract:*"
+        )
+
+    def file(self, county: str) -> Path:
+        return Path(f"acs{self.year}_5y/bg_{self.state}{county}.json")
+
+
+@dataclass(frozen=True)
 class HistoryFeatureSpec:
     lag_weeks: tuple[int, ...]
     rings: tuple[int, ...]
@@ -91,6 +119,10 @@ class DataConfig:
     boundary_url: str
     boundary_geoid: str
     landuse: LanduseSpec
+    weather: WeatherSpec
+    acs: AcsSpec
+    osm_url: str
+    smart_location_url: str
     history: HistoryFeatureSpec
     paths: Paths
 
@@ -130,6 +162,16 @@ def load_data_config(path: str | Path) -> DataConfig:
             residential_classes=tuple(cfg["landuse"]["residential_classes"]),
             min_residential_share=float(cfg["landuse"]["min_residential_share"]),
         ),
+        weather=WeatherSpec(**{**cfg["weather"], "ghcnd_file": Path(cfg["weather"]["ghcnd_file"])}),
+        acs=AcsSpec(
+            year=int(cfg["acs"]["year"]),
+            state=str(cfg["acs"]["state"]),
+            counties=tuple(str(c) for c in cfg["acs"]["counties"]),
+            variables=tuple(cfg["acs"]["variables"]),
+            block_groups_url=cfg["acs"]["block_groups_url"],
+        ),
+        osm_url=cfg["osm"]["url"],
+        smart_location_url=cfg["smart_location"]["url"],
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),
     )
