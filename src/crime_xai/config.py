@@ -111,6 +111,13 @@ class AcsSpec:
 
 
 @dataclass(frozen=True)
+class KaggleSpec:
+    dataset: str
+    title: str
+    license: str
+
+
+@dataclass(frozen=True)
 class SmartLocationSpec:
     url: str
     gdb: str
@@ -183,6 +190,7 @@ class DataConfig:
     poi: PoiSpec
     licenses: LicenseSpec
     smart_location: SmartLocationSpec
+    kaggle: KaggleSpec
     history: HistoryFeatureSpec
     paths: Paths
 
@@ -256,6 +264,7 @@ def load_data_config(path: str | Path) -> DataConfig:
             gdb=cfg["smart_location"]["gdb"],
             variables={k: str(v) for k, v in cfg["smart_location"]["variables"].items()},
         ),
+        kaggle=KaggleSpec(**{k: str(v) for k, v in cfg["kaggle"].items()}),
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),
     )

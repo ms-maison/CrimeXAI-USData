@@ -146,6 +146,12 @@ history_features:
   rings: [1, 2]
   ring_weeks: [1, 2, 4]
 
+kaggle:
+  dataset: thesonmai/crimexai-chicago-panel
+  title: CrimeXAI Chicago burglary panel
+  # OSM-derived features fall under ODbL share-alike.
+  license: ODbL-1.0
+
 paths:
   raw: data/raw
   interim: data/interim

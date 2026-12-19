@@ -59,7 +59,7 @@ Chạy `make check` (ruff + black + pytest) trước mỗi commit.
 
 - Không commit dữ liệu (`data/`), checkpoint, PDF bài báo, khóa API (`kaggle.json`, `.env`).
 - `data/raw` là bất biến; `data/interim` là dữ liệu đã làm sạch; `data/processed` là bảng đặc trưng.
-- Bảng đặc trưng upload lên Kaggle Dataset với tên file cố định (`panel_dwelling.parquet`, `manifest.json`); phiên bản do Kaggle quản lý. Mỗi lần đổi biến: dựng lại từ một commit sạch, tạo version mới trên Kaggle và ghi vào `CHANGELOG.md`.
+- Bảng đặc trưng upload lên Kaggle Dataset với tên file cố định (`panel_dwelling.parquet`, `manifest.json`); phiên bản do Kaggle quản lý. Mỗi lần đổi biến: dựng lại từ một commit sạch, sinh lại báo cáo, tạo version mới bằng `python -m crime_xai.kaggle_dataset --message ...` và ghi vào `CHANGELOG.md`.
 - Mỗi thí nghiệm ghi `experiments/results/<exp_id>.json` gồm: metric, config, hash của dataset, git commit, seed, phiên bản thư viện.
 
 ## 6. Git

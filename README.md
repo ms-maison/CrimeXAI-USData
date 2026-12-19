@@ -82,6 +82,16 @@ Kết quả:
 - `reports/data_report.md` và `reports/figures/`: báo cáo dữ liệu của panel hiện tại (tỷ lệ dương, dữ liệu thiếu, phân bố biến, nhãn `location_description`, độ nhạy theo `city_share`). Sinh lại sau mỗi lần dựng panel, trước khi tạo version Kaggle mới.
 - `data/processed/manifest.json`: mỗi file panel một mục gồm số dòng, số ô, tỷ lệ dương theo split, kiểu cột, sha256 và commit đã dựng. Tên file giữ cố định, phiên bản do Kaggle Dataset quản lý.
 
+## Kaggle Dataset
+
+Panel được dùng để train qua Kaggle Dataset private `thesonmai/crimexai-chicago-panel` (khai báo ở mục `kaggle` trong `configs/data.yaml`). Sau khi dựng lại panel từ một commit sạch và sinh lại báo cáo:
+
+```bash
+.venv/bin/python -m crime_xai.kaggle_dataset --message "Mô tả thay đổi"
+```
+
+Lệnh chép panel, lưới, `manifest.json` và báo cáo vào `data/kaggle_upload/`, rồi tạo version mới (lần đầu thì tạo dataset). Lệnh dừng nếu file không khớp sha256 trong manifest hoặc panel được dựng khi còn thay đổi chưa commit. Thêm `--stage-only` để chỉ chuẩn bị thư mục. Cần token Kaggle (`make kaggle-token`).
+
 ## Cấu trúc
 
 ```
