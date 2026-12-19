@@ -1,0 +1,46 @@
+crs: "EPSG:26916"
+
+period:
+  # One extra year so that 52-week lags are defined from the first target week.
+  history_start: 2014-01-01
+  start: 2015-01-01
+  end: 2019-12-31
+
+splits:
+  train: [2015, 2017]
+  val: [2018, 2018]
+  test: [2019, 2019]
+
+grid:
+  cell_size_m: 200
+
+crime:
+  dataset_id: ijzp-q8t2
+  primary_type: BURGLARY
+  # Labels changed format around 2020; verify against the data each time the period changes.
+  residential_locations:
+    - RESIDENCE
+    - APARTMENT
+    - HOUSE
+    - CHA APARTMENT
+    - COACH HOUSE
+    - ROOMING HOUSE
+    - RESIDENCE-GARAGE
+    - RESIDENCE PORCH/HALLWAY
+    - RESIDENTIAL YARD (FRONT/BACK)
+    - RESIDENCE - GARAGE
+    - RESIDENCE - PORCH / HALLWAY
+    - RESIDENCE - YARD (FRONT / BACK)
+
+boundary:
+  url: https://data.cityofchicago.org/api/geospatial/ewy2-6yfk?method=export&format=GeoJSON
+
+history_features:
+  lag_weeks: [1, 2, 4, 8, 52]
+  rings: [1, 2]
+  ring_weeks: [1, 2, 4]
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
