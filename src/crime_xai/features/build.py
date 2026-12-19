@@ -10,7 +10,8 @@ import numpy as np
 import pandas as pd
 from pyproj import Transformer
 
-from crime_xai.config import DataConfig, load_data_config
+from crime_xai.config import DataConfig, LanduseSpec, load_data_config
+from crime_xai.features import landuse
 from crime_xai.features.crime_history import history_features, weekly_counts
 from crime_xai.features.grid import Grid, make_grid
 from crime_xai.features.weeks import (
@@ -83,17 +84,44 @@ def build_crime_history(
     return grid, to_panel(features, counts, first_week, origin, cfg.splits)
 
 
+def attach_landuse(
+    panel: pd.DataFrame, grid: Grid, shares: pd.DataFrame, spec: LanduseSpec
+) -> tuple[pd.DataFrame, pd.Series]:
+    """Keep residential cells and add `city_share` and `lu_<class>` shares; history features stay
+    computed on the full grid so near-repeat counts still see neighbouring non-residential cells."""
+    same_grid = (
+        len(shares) == grid.n_cells
+        and (shares[["row", "col"]].to_numpy() == grid.cells[["row", "col"]].to_numpy()).all()
+    )
+    if not same_grid:
+        raise ValueError("land-use shares belong to another grid; rerun crime_xai.features.landuse")
+    keep = landuse.residential_share(shares, spec) >= spec.min_residential_share
+    columns = ["city_share", *spec.classes]
+    lu = (
+        shares.assign(city_share=grid.cells["city_share"].to_numpy())
+        .loc[keep, ["cell_id", *columns]]
+        .astype({name: np.float32 for name in columns})
+        .rename(columns={name: f"lu_{name}" for name in spec.classes})
+    )
+    return panel.merge(lu, on="cell_id", how="inner"), keep
+
+
 def run(cfg: DataConfig) -> Path:
     events = pd.read_parquet(chicago_crime.clean_path(cfg))
     boundary = chicago_boundary.load_boundary(cfg)
     grid, panel = build_crime_history(cfg, events, boundary)
+    shares = pd.read_parquet(landuse.shares_path(cfg))
+    panel, keep = attach_landuse(panel, grid, shares, cfg.landuse)
 
     cfg.paths.processed.mkdir(parents=True, exist_ok=True)
-    grid.cells.to_parquet(cfg.paths.processed / f"grid_{int(cfg.cell_size_m)}m.parquet")
-    out = cfg.paths.processed / f"crime_history_{cfg.crime.target_name}.parquet"
+    cells = grid.cells.merge(shares.drop(columns=["row", "col"]), on="cell_id").assign(kept=keep)
+    cells.to_parquet(cfg.paths.processed / f"grid_{int(cfg.cell_size_m)}m.parquet")
+    out = cfg.paths.processed / f"panel_{cfg.crime.target_name}.parquet"
     panel.to_parquet(out, index=False)
     log.info(
-        "panel %s, positive rate by split: %s",
+        "kept %d of %d cells; panel %s, positive rate by split: %s",
+        int(keep.sum()),
+        grid.n_cells,
         panel.shape,
         panel.groupby("split")["y"].mean().round(4).to_dict(),
     )

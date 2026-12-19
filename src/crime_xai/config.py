@@ -40,6 +40,30 @@ class CrimeSource:
 
 
 @dataclass(frozen=True)
+class LanduseSpec:
+    url: str
+    file: Path
+    code_field: str
+    classes: dict[str, tuple[str, ...]]
+    residential_classes: tuple[str, ...]
+    min_residential_share: float
+
+    def __post_init__(self) -> None:
+        codes = [code for codes in self.classes.values() for code in codes]
+        if len(codes) != len(set(codes)):
+            raise ValueError("a land-use code is listed in more than one class")
+        unknown = set(self.residential_classes) - set(self.classes)
+        if not self.residential_classes or unknown:
+            raise ValueError(
+                f"residential_classes must be non-empty classes, unknown: {sorted(unknown)}"
+            )
+
+    @property
+    def class_of(self) -> dict[str, str]:
+        return {code: name for name, codes in self.classes.items() for code in codes}
+
+
+@dataclass(frozen=True)
 class HistoryFeatureSpec:
     lag_weeks: tuple[int, ...]
     rings: tuple[int, ...]
@@ -66,6 +90,7 @@ class DataConfig:
     crime: CrimeSource
     boundary_url: str
     boundary_geoid: str
+    landuse: LanduseSpec
     history: HistoryFeatureSpec
     paths: Paths
 
@@ -94,6 +119,17 @@ def load_data_config(path: str | Path) -> DataConfig:
         ),
         boundary_url=cfg["boundary"]["url"],
         boundary_geoid=str(cfg["boundary"]["geoid"]),
+        landuse=LanduseSpec(
+            url=cfg["landuse"]["url"],
+            file=Path(cfg["landuse"]["file"]),
+            code_field=cfg["landuse"]["code_field"],
+            classes={
+                name: tuple(str(c) for c in codes)
+                for name, codes in cfg["landuse"]["classes"].items()
+            },
+            residential_classes=tuple(cfg["landuse"]["residential_classes"]),
+            min_residential_share=float(cfg["landuse"]["min_residential_share"]),
+        ),
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),
     )
