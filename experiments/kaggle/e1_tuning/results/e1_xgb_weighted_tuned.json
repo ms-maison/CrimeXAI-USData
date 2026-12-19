@@ -1,0 +1,223 @@
+{
+  "exp_id": "e1_xgb_weighted_tuned",
+  "model": "xgb_weighted",
+  "config": {
+    "xgboost": {
+      "params": {
+        "objective": "binary:logistic",
+        "eval_metric": "aucpr",
+        "tree_method": "hist",
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "min_child_weight": 1,
+        "gamma": 0.0,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8
+      },
+      "num_boost_round": 3000,
+      "early_stopping_rounds": 100,
+      "branches": {
+        "undersample": {
+          "negatives_per_positive": 1.0
+        },
+        "weighted": {}
+      }
+    },
+    "tuning": {
+      "n_trials": 100,
+      "timeout_hours": 5.0,
+      "num_boost_round": 5000,
+      "early_stopping_rounds": 200,
+      "startup_trials": 10,
+      "warmup_rounds": 200,
+      "report_every": 50,
+      "space": {
+        "max_depth": {
+          "low": 3,
+          "high": 10
+        },
+        "min_child_weight": {
+          "low": 1,
+          "high": 500,
+          "log": true
+        },
+        "learning_rate": {
+          "low": 0.005,
+          "high": 0.2,
+          "log": true
+        },
+        "gamma": {
+          "low": 0.0,
+          "high": 10.0
+        },
+        "subsample": {
+          "low": 0.5,
+          "high": 1.0
+        },
+        "colsample_bytree": {
+          "low": 0.3,
+          "high": 1.0
+        }
+      }
+    },
+    "branch": "weighted"
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26",
+    "built_from": "13ba01d",
+    "matches_manifest": true
+  },
+  "code_commit": "5574c0b",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  },
+  "features": [
+    "lag_1w",
+    "lag_2w",
+    "lag_4w",
+    "lag_8w",
+    "lag_52w",
+    "ring1_1w",
+    "ring1_2w",
+    "ring1_4w",
+    "ring2_1w",
+    "ring2_2w",
+    "ring2_4w",
+    "lu_res_single",
+    "lu_res_multi",
+    "lu_mixed_use",
+    "lu_commercial",
+    "lu_institutional",
+    "lu_industrial",
+    "lu_transport_utility",
+    "lu_open_space",
+    "lu_vacant",
+    "lu_water",
+    "lu_street_row",
+    "week_of_year",
+    "holiday",
+    "temp_c",
+    "rh",
+    "prcp_mm",
+    "pop_density",
+    "median_income",
+    "unemployment",
+    "renter_share",
+    "vacancy",
+    "diversity",
+    "dist_bank_atm",
+    "cnt_bank_atm",
+    "dist_school",
+    "cnt_school",
+    "dist_hotel",
+    "cnt_hotel",
+    "dist_rail_station",
+    "cnt_rail_station",
+    "dist_bus_stop",
+    "cnt_bus_stop",
+    "dist_police",
+    "cnt_police",
+    "dist_bar",
+    "cnt_bar",
+    "dist_liquor_store",
+    "cnt_liquor_store",
+    "dist_food",
+    "cnt_food",
+    "dist_shop",
+    "cnt_shop",
+    "intersection_density",
+    "landuse_mix"
+  ],
+  "tuning": {
+    "trials": {
+      "COMPLETE": 55,
+      "PRUNED": 45
+    },
+    "best_trial": 87,
+    "best_val_pr_auc": 0.03997123983451255,
+    "best_params": {
+      "max_depth": 10,
+      "min_child_weight": 385.97407333241915,
+      "learning_rate": 0.006365472403601139,
+      "gamma": 1.0661196794763963,
+      "subsample": 0.6013553002528247,
+      "colsample_bytree": 0.3867973301039995
+    },
+    "optuna": "5.1.0"
+  },
+  "n_train_rows": 1633320,
+  "best_iteration": 620,
+  "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_depth": 10,
+    "learning_rate": 0.006365472403601139,
+    "min_child_weight": 385.97407333241915,
+    "gamma": 1.0661196794763963,
+    "subsample": 0.6013553002528247,
+    "colsample_bytree": 0.3867973301039995,
+    "device": "cuda",
+    "seed": 42,
+    "scale_pos_weight": 65.3465756763344
+  },
+  "test_uncalibrated": {
+    "brier": 0.17742912471294403,
+    "mean_prob": 0.3882125914096832
+  },
+  "runtime_s": 1827.6,
+  "metrics": {
+    "val": {
+      "roc_auc_weekly": 0.7228165273329074,
+      "roc_auc_pooled": 0.724364799066744,
+      "pr_auc": 0.040030453488497465,
+      "brier": 0.012728995881500288,
+      "ece": 0.0003236552677126303,
+      "hit_rate@5": 0.19936675533958678,
+      "pai@5": 3.9873351067917353,
+      "hit_rate@10": 0.3083146197955876,
+      "pai@10": 3.083146197955876,
+      "hit_rate@15": 0.40503607917638706,
+      "pai@15": 2.7002405278425807,
+      "hit_rate@20": 0.4801585846945862,
+      "pai@20": 2.400792923472931
+    },
+    "test": {
+      "roc_auc_weekly": 0.7292095004558459,
+      "roc_auc_pooled": 0.7304801897626912,
+      "pr_auc": 0.03611111253147102,
+      "brier": 0.010736784228458652,
+      "ece": 0.0015426884789196689,
+      "hit_rate@5": 0.21582988611015957,
+      "pai@5": 4.316597722203191,
+      "hit_rate@10": 0.3306615269870606,
+      "pai@10": 3.3066152698706057,
+      "hit_rate@15": 0.4198351060402666,
+      "pai@15": 2.7989007069351106,
+      "hit_rate@20": 0.49557013451690973,
+      "pai@20": 2.4778506725845486
+    },
+    "test_city_share>=0.5": {
+      "roc_auc_weekly": 0.7265543761592524,
+      "roc_auc_pooled": 0.7278278572886057,
+      "pr_auc": 0.036142966870707505,
+      "brier": 0.010860847113351765,
+      "ece": 0.0015507586409706172,
+      "hit_rate@5": 0.2146581713800826,
+      "pai@5": 4.293163427601652,
+      "hit_rate@10": 0.32700360027231723,
+      "pai@10": 3.270036002723172,
+      "hit_rate@15": 0.4166952949283568,
+      "pai@15": 2.777968632855712,
+      "hit_rate@20": 0.4923047624610118,
+      "pai@20": 2.461523812305059
+    }
+  }
+}
