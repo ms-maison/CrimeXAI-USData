@@ -15,7 +15,7 @@ import pandas as pd
 from pyproj import Transformer
 
 from crime_xai.config import DataConfig, LanduseSpec, load_data_config
-from crime_xai.features import acs, landuse, licenses, poi, temporal
+from crime_xai.features import acs, landuse, licenses, poi, smart_location, temporal
 from crime_xai.features.crime_history import history_features, weekly_counts
 from crime_xai.features.grid import Grid, make_grid
 from crime_xai.features.weeks import (
@@ -185,6 +185,11 @@ def run(cfg: DataConfig) -> Path:
             licenses.features_path(cfg),
             poi.feature_names(cfg.licenses),
             "crime_xai.features.licenses",
+        ),
+        (
+            smart_location.features_path(cfg),
+            smart_location.feature_names(cfg),
+            "crime_xai.features.smart_location",
         ),
     ]
     for path, columns, module in cell_tables:

@@ -111,6 +111,13 @@ class AcsSpec:
 
 
 @dataclass(frozen=True)
+class SmartLocationSpec:
+    url: str
+    gdb: str
+    variables: dict[str, str]
+
+
+@dataclass(frozen=True)
 class LicenseSpec:
     url: str
     file: Path
@@ -175,7 +182,7 @@ class DataConfig:
     acs: AcsSpec
     poi: PoiSpec
     licenses: LicenseSpec
-    smart_location_url: str
+    smart_location: SmartLocationSpec
     history: HistoryFeatureSpec
     paths: Paths
 
@@ -244,7 +251,11 @@ def load_data_config(path: str | Path) -> DataConfig:
             radius_m=float(cfg["business_licenses"]["radius_m"]),
             margin_m=float(cfg["business_licenses"]["margin_m"]),
         ),
-        smart_location_url=cfg["smart_location"]["url"],
+        smart_location=SmartLocationSpec(
+            url=cfg["smart_location"]["url"],
+            gdb=cfg["smart_location"]["gdb"],
+            variables={k: str(v) for k, v in cfg["smart_location"]["variables"].items()},
+        ),
         history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),
     )

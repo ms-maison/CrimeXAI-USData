@@ -41,7 +41,7 @@ def curl_commands(
         (acs.block_groups_path(cfg), cfg.acs.block_groups_url),
         (poi.osm_path(cfg), cfg.poi.url),
         (cfg.paths.raw / cfg.licenses.file, cfg.licenses.url),
-        (_by_name(cfg, cfg.smart_location_url), cfg.smart_location_url),
+        (_by_name(cfg, cfg.smart_location.url), cfg.smart_location.url),
     ]
     if missing:
         targets = [(p, u) for p, u in targets if not (p.exists() or p.with_suffix("").exists())]

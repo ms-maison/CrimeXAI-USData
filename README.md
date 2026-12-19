@@ -19,6 +19,7 @@ Mô hình AI có khả năng giải thích cho dự báo burglary theo không gi
 | Kinh tế–xã hội | ACS 5 năm 2015–2019 cấp block group (Cook, DuPage), nội suy theo diện tích vào ô sau khi cắt theo ranh giới thành phố: mật độ dân số, thu nhập trung vị, tỷ lệ thất nghiệp, tỷ lệ thuê nhà, tỷ lệ nhà trống, chỉ số đa dạng Simpson. Thu nhập bị Census ẩn thì lấy trung bình các ô lân cận |
 | POI | OSM Illinois ngày 2018-01-01 (Geofabrik), 6 lớp hạ tầng: ngân hàng/ATM, trường học, khách sạn, ga tàu, trạm xe buýt, cảnh sát. Mỗi lớp có khoảng cách từ tâm ô đến POI gần nhất và số POI trong bán kính 400 m |
 | Cơ sở kinh doanh | Giấy phép kinh doanh Chicago (BACP) còn hiệu lực ngày 2018-01-01, 4 lớp: quán bar (Tavern), cửa hàng rượu (Package Goods), cơ sở thực phẩm (Retail Food Establishment), cửa hàng bán lẻ (Limited Business License, hoạt động Retail Sale). Biến tính như POI. Dùng thay OSM vì OSM 2018 thiếu các cơ sở này ở khu thu nhập thấp |
+| Hình thái đô thị | EPA Smart Location Database v3 (block group 2019): `intersection_density` (giao lộ cho người đi bộ trên dặm², D3B), `landuse_mix` (entropy giữa việc làm và hộ gia đình, D2A_EPHHM). Mỗi ô lấy trung bình theo diện tích chồng lấn trong thành phố |
 | Lưới | 200 m, EPSG:26916 (UTM 16N) |
 | Đơn vị | ô × tuần (thứ Hai đến Chủ nhật); chỉ giữ các tuần đủ 7 ngày |
 
@@ -42,6 +43,7 @@ make check          # lint + test
 .venv/bin/python -m crime_xai.features.acs
 .venv/bin/python -m crime_xai.features.poi
 .venv/bin/python -m crime_xai.features.licenses
+.venv/bin/python -m crime_xai.features.smart_location
 .venv/bin/python -m crime_xai.features.build
 ```
 
@@ -63,7 +65,7 @@ mkdir -p ~/chicago_raw && cd ~/chicago_raw
 scp -r '<user>@<server>:~/chicago_raw/*' data/raw/
 ```
 
-Bước 2 chỉ cần `curl`, không cần Python hay repo. Server chạy Windows thì thêm `--windows` ở bước 1 để in lệnh `curl.exe` cho PowerShell. Danh sách đã gồm cả nguồn cho các nhóm biến chưa dựng (ACS, OSM, EPA Smart Location Database), tổng cộng khoảng 1 GB. Thêm `--missing` để chỉ in các file chưa có trong `data/raw/`. File ACS cần Census API key miễn phí (https://api.census.gov/data/key_signup.html): đặt `CENSUS_API_KEY` trước khi chạy bước 1, nếu không các dòng ACS bị bỏ qua. Không commit key. Sau khi đổi thời kỳ trong `configs/data.yaml`, cần in lại lệnh ở bước 1 vì tên file và câu truy vấn thay đổi theo.
+Bước 2 chỉ cần `curl`, không cần Python hay repo. Server chạy Windows thì thêm `--windows` ở bước 1 để in lệnh `curl.exe` cho PowerShell. Danh sách gồm mọi nguồn của các nhóm biến, tổng cộng khoảng 1,6 GB. Thêm `--missing` để chỉ in các file chưa có trong `data/raw/`. File ACS cần Census API key miễn phí (https://api.census.gov/data/key_signup.html): đặt `CENSUS_API_KEY` trước khi chạy bước 1, nếu không các dòng ACS bị bỏ qua. Không commit key. Sau khi đổi thời kỳ trong `configs/data.yaml`, cần in lại lệnh ở bước 1 vì tên file và câu truy vấn thay đổi theo.
 
 Kết quả:
 
@@ -73,6 +75,7 @@ Kết quả:
 - `data/interim/acs_200m.parquet`: các biến kinh tế–xã hội của mỗi ô.
 - `data/interim/poi_200m.parquet`: khoảng cách và số POI theo lớp của mỗi ô.
 - `data/interim/licenses_200m.parquet`: như trên, cho các lớp cơ sở kinh doanh.
+- `data/interim/smart_location_200m.parquet`: biến hình thái đô thị của mỗi ô.
 - `data/processed/grid_200m.parquet`: lưới (GeoParquet), kèm tỷ lệ sử dụng đất và cột `kept`.
 - `data/processed/panel_<nhóm>.parquet`: bảng ô × tuần (chỉ các ô được giữ) gồm `n_events`, `y`, `split`, các biến lịch sử crime, `city_share`, `lu_*`, `week_of_year`, `holiday`, `temp_c`, `rh`, `prcp_mm`, `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`, `dist_*`, `cnt_*`, dựng từ các nhóm trong `crime.target_groups`. Bảng chính là `panel_dwelling.parquet`; phân tích độ nhạy: `.venv/bin/python -m crime_xai.features.build --target-groups dwelling garage`.
 - `data/processed/manifest.json`: mỗi file panel một mục gồm số dòng, số ô, tỷ lệ dương theo split, kiểu cột, sha256 và commit đã dựng. Tên file giữ cố định, phiên bản do Kaggle Dataset quản lý.

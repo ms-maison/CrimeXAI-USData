@@ -133,8 +133,13 @@ business_licenses:
   margin_m: 2000
 
 smart_location:
-  # EPA Smart Location Database v3 (2021): D3B intersection density, D2A_EPHHM land-use mix.
+  # EPA Smart Location Database v3 (2021, 2019 block groups), read from inside the zip.
   url: https://edg.epa.gov/EPADataCommons/public/OA/SLD/SmartLocationDatabaseV3.zip
+  gdb: SmartLocationDatabase.gdb
+  # feature -> SLD field. Densities and indices, so cells take the overlap-weighted mean.
+  variables:
+    intersection_density: D3B  # pedestrian-oriented intersections per square mile
+    landuse_mix: D2A_EPHHM  # entropy of employment and household mix, 0-1
 
 history_features:
   lag_weeks: [1, 2, 4, 8, 52]
