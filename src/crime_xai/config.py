@@ -72,18 +72,36 @@ class WeatherSpec:
     lag_weeks: int
 
 
+ACS_REQUIRED = (
+    "population",
+    "median_income",
+    "labor_force",
+    "unemployed",
+    "occupied_units",
+    "renter_units",
+    "housing_units",
+    "vacant_units",
+)
+
+
 @dataclass(frozen=True)
 class AcsSpec:
     year: int
     state: str
     counties: tuple[str, ...]
-    variables: tuple[str, ...]
+    variables: dict[str, str]
+    race_groups: tuple[str, ...]
     block_groups_url: str
+
+    def __post_init__(self) -> None:
+        unknown = (set(ACS_REQUIRED) | set(self.race_groups)) - set(self.variables)
+        if unknown:
+            raise ValueError(f"acs.variables is missing {sorted(unknown)}")
 
     def api_url(self, county: str, key: str | None = None) -> str:
         url = (
             f"https://api.census.gov/data/{self.year}/acs/acs5"
-            f"?get=GEO_ID,{','.join(self.variables)}"
+            f"?get=GEO_ID,{','.join(self.variables.values())}"
             f"&for=block%20group:*&in=state:{self.state}&in=county:{county}&in=tract:*"
         )
         return f"{url}&key={key}" if key else url
@@ -168,7 +186,8 @@ def load_data_config(path: str | Path) -> DataConfig:
             year=int(cfg["acs"]["year"]),
             state=str(cfg["acs"]["state"]),
             counties=tuple(str(c) for c in cfg["acs"]["counties"]),
-            variables=tuple(cfg["acs"]["variables"]),
+            variables={name: str(code) for name, code in cfg["acs"]["variables"].items()},
+            race_groups=tuple(cfg["acs"]["race_groups"]),
             block_groups_url=cfg["acs"]["block_groups_url"],
         ),
         osm_url=cfg["osm"]["url"],

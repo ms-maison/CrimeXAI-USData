@@ -78,23 +78,24 @@ acs:
   state: "17"
   counties: ["031", "043"]
   variables:
-    - B01003_001E  # total population
-    - B19013_001E  # median household income
-    - B23025_003E  # civilian labor force
-    - B23025_005E  # unemployed
-    - B03002_001E  # total, Hispanic origin by race
-    - B03002_003E  # non-Hispanic white
-    - B03002_004E  # non-Hispanic Black
-    - B03002_005E  # non-Hispanic American Indian / Alaska Native
-    - B03002_006E  # non-Hispanic Asian
-    - B03002_007E  # non-Hispanic Pacific Islander
-    - B03002_008E  # non-Hispanic other race
-    - B03002_009E  # non-Hispanic two or more races
-    - B03002_012E  # Hispanic or Latino
-    - B25003_001E  # occupied housing units
-    - B25003_003E  # renter occupied
-    - B25002_001E  # housing units
-    - B25002_003E  # vacant
+    population: B01003_001E
+    median_income: B19013_001E
+    labor_force: B23025_003E  # civilian
+    unemployed: B23025_005E
+    nh_white: B03002_003E
+    nh_black: B03002_004E
+    nh_aian: B03002_005E
+    nh_asian: B03002_006E
+    nh_pacific: B03002_007E
+    nh_other: B03002_008E
+    nh_multi: B03002_009E
+    hispanic: B03002_012E
+    occupied_units: B25003_001E
+    renter_units: B25003_003E
+    housing_units: B25002_001E
+    vacant_units: B25002_003E
+  # Simpson diversity is computed over these groups, which partition the population.
+  race_groups: [nh_white, nh_black, nh_aian, nh_asian, nh_pacific, nh_other, nh_multi, hispanic]
   block_groups_url: https://www2.census.gov/geo/tiger/GENZ2019/shp/cb_2019_17_bg_500k.zip
 
 osm:

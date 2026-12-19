@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from crime_xai.config import DataConfig, load_data_config
-from crime_xai.features import landuse, temporal
+from crime_xai.features import acs, landuse, temporal
 from crime_xai.ingest import chicago_boundary, chicago_crime
 
 
@@ -28,8 +28,8 @@ def curl_commands(
     """ACS files need a Census API key and are left out without one. With `missing`, files
     already in data/raw (or unzipped next to it) are skipped."""
     acs_files = [
-        (cfg.paths.raw / cfg.acs.file(county), cfg.acs.api_url(county, census_key))
-        for county in cfg.acs.counties
+        (path, cfg.acs.api_url(county, census_key))
+        for path, county in zip(acs.acs_paths(cfg), cfg.acs.counties, strict=True)
     ]
     targets = [
         (chicago_crime.raw_csv_path(cfg), chicago_crime.export_url(cfg)),
@@ -38,7 +38,7 @@ def curl_commands(
         *temporal.gsod_files(cfg).items(),
         (temporal.ghcnd_path(cfg), cfg.weather.ghcnd_url),
         *(acs_files if census_key else []),
-        (_by_name(cfg, cfg.acs.block_groups_url), cfg.acs.block_groups_url),
+        (acs.block_groups_path(cfg), cfg.acs.block_groups_url),
         (_by_name(cfg, cfg.osm_url), cfg.osm_url),
         (_by_name(cfg, cfg.smart_location_url), cfg.smart_location_url),
     ]

@@ -15,7 +15,7 @@ import pandas as pd
 from pyproj import Transformer
 
 from crime_xai.config import DataConfig, LanduseSpec, load_data_config
-from crime_xai.features import landuse, temporal
+from crime_xai.features import acs, landuse, temporal
 from crime_xai.features.crime_history import history_features, weekly_counts
 from crime_xai.features.grid import Grid, make_grid
 from crime_xai.features.weeks import (
@@ -88,17 +88,21 @@ def build_crime_history(
     return grid, to_panel(features, counts, first_week, origin, cfg.splits)
 
 
+def check_same_grid(table: pd.DataFrame, grid: Grid, module: str) -> None:
+    same = (
+        len(table) == grid.n_cells
+        and (table[["row", "col"]].to_numpy() == grid.cells[["row", "col"]].to_numpy()).all()
+    )
+    if not same:
+        raise ValueError(f"cell table belongs to another grid; rerun {module}")
+
+
 def attach_landuse(
     panel: pd.DataFrame, grid: Grid, shares: pd.DataFrame, spec: LanduseSpec
 ) -> tuple[pd.DataFrame, pd.Series]:
     """Keep residential cells and add `city_share` and `lu_<class>` shares; history features stay
     computed on the full grid so near-repeat counts still see neighbouring non-residential cells."""
-    same_grid = (
-        len(shares) == grid.n_cells
-        and (shares[["row", "col"]].to_numpy() == grid.cells[["row", "col"]].to_numpy()).all()
-    )
-    if not same_grid:
-        raise ValueError("land-use shares belong to another grid; rerun crime_xai.features.landuse")
+    check_same_grid(shares, grid, "crime_xai.features.landuse")
     keep = landuse.residential_share(shares, spec) >= spec.min_residential_share
     columns = ["city_share", *spec.classes]
     lu = (
@@ -108,6 +112,13 @@ def attach_landuse(
         .rename(columns={name: f"lu_{name}" for name in spec.classes})
     )
     return panel.merge(lu, on="cell_id", how="inner"), keep
+
+
+def attach_acs(panel: pd.DataFrame, grid: Grid, table: pd.DataFrame) -> pd.DataFrame:
+    check_same_grid(table, grid, "crime_xai.features.acs")
+    return panel.merge(
+        table[["cell_id", *acs.FEATURES]], on="cell_id", how="left", validate="many_to_one"
+    )
 
 
 def sha256sum(path: Path) -> str:
@@ -165,6 +176,10 @@ def run(cfg: DataConfig) -> Path:
     panel, keep = attach_landuse(panel, grid, shares, cfg.landuse)
     weeks = temporal.time_features(cfg, temporal.load_daily_weather(cfg))
     panel = panel.merge(weeks, on="week", how="left", validate="many_to_one")
+    panel = attach_acs(panel, grid, pd.read_parquet(acs.features_path(cfg)))
+    gaps = panel.columns[panel.isna().any()]
+    if len(gaps):
+        raise ValueError(f"panel has missing values in {list(gaps)}")
 
     cfg.paths.processed.mkdir(parents=True, exist_ok=True)
     cells = grid.cells.merge(shares.drop(columns=["row", "col"]), on="cell_id").assign(kept=keep)

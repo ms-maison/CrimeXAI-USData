@@ -12,3 +12,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Cột `city_share`: phần diện tích ô nằm trong thành phố, dùng cho phân tích độ nhạy ở các ô biên.
 - Bảng đặt tên cố định `panel_<nhóm>.parquet` kèm `manifest.json`; phiên bản do Kaggle Dataset quản lý.
 - Biến thời gian `week_of_year`, `holiday` và thời tiết tuần `temp_c`, `rh`, `prcp_mm` (trạm O'Hare), lấy đúng tuần dự báo.
+- Biến kinh tế–xã hội từ ACS 2015–2019 cấp block group: `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`. Thu nhập thiếu ở 134 ô được giữ, lấy trung bình các ô lân cận. Build dừng nếu panel còn giá trị thiếu.
