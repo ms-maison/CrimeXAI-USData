@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: install lint format test test-network coverage check
+.PHONY: install lint format test test-network coverage check kaggle-token kaggle-check
 
 install:
 	uv venv --python 3.11 .venv
@@ -25,3 +25,14 @@ coverage:
 	$(PY) -m pytest --cov --cov-report=term-missing
 
 check: lint test
+
+kaggle-token:
+	@mkdir -p $(HOME)/.kaggle
+	@printf "Paste Kaggle API token (input hidden): "; stty -echo 2>/dev/null; read -r token; \
+	stty echo 2>/dev/null; echo; \
+	[ -n "$$token" ] || { echo "Empty token, nothing saved."; exit 1; }; \
+	umask 077; printf '%s' "$$token" > $(HOME)/.kaggle/access_token; \
+	echo "Saved to ~/.kaggle/access_token"
+
+kaggle-check:
+	.venv/bin/kaggle datasets list -s chicago | head -5

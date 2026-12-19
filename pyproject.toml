@@ -27,6 +27,9 @@ dev = [
   "ruff>=0.6",
   "black>=24",
   "pre-commit>=3",
+  "kaggle>=2.0",
+  # kaggle imports six without declaring it
+  "six",
 ]
 
 [tool.hatch.build.targets.wheel]
