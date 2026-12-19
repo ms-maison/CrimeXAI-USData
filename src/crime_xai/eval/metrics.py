@@ -16,14 +16,44 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 AREA_FRACTIONS = (0.05, 0.10, 0.15, 0.20)
 
 
+def weekly_roc_auc(y: np.ndarray, score: np.ndarray, week: np.ndarray) -> pd.Series:
+    """ROC-AUC of each week, NaN for weeks with a single class."""
+    df = pd.DataFrame({"y": y, "score": score, "week": week})
+    return pd.Series(
+        {
+            w: roc_auc_score(g["y"], g["score"]) if g["y"].nunique() == 2 else np.nan
+            for w, g in df.groupby("week")
+        },
+        dtype=float,
+    )
+
+
 def mean_weekly_roc_auc(y: np.ndarray, score: np.ndarray, week: np.ndarray) -> float:
     """ROC-AUC averaged over weeks that contain both classes."""
-    aucs = [
-        roc_auc_score(g["y"], g["score"])
-        for _, g in pd.DataFrame({"y": y, "score": score, "week": week}).groupby("week")
-        if g["y"].nunique() == 2
-    ]
-    return float(np.mean(aucs)) if aucs else float("nan")
+    aucs = weekly_roc_auc(y, score, week).dropna()
+    return float(aucs.mean()) if len(aucs) else float("nan")
+
+
+def weekly_hit_rates(
+    score: np.ndarray,
+    n_events: np.ndarray,
+    week: np.ndarray,
+    area_fractions: Sequence[float] = AREA_FRACTIONS,
+) -> pd.DataFrame:
+    """Share of each week's events captured per area fraction, shape (n_weeks, n_fractions);
+    NaN for weeks without events."""
+    df = pd.DataFrame({"score": score, "n_events": n_events, "week": week})
+    by_week = df.groupby("week")
+    rank = by_week["score"].rank(method="first", ascending=False).to_numpy()
+    n_cells = by_week["score"].transform("size").to_numpy()
+    weekly_total = by_week["n_events"].sum()
+
+    out = {}
+    for frac in area_fractions:
+        k = np.maximum(np.rint(frac * n_cells), 1)
+        captured = df["n_events"].where(rank <= k, 0).groupby(df["week"]).sum()
+        out[frac] = (captured / weekly_total).where(weekly_total > 0)
+    return pd.DataFrame(out)
 
 
 def hit_rates(
@@ -32,19 +62,8 @@ def hit_rates(
     week: np.ndarray,
     area_fractions: Sequence[float] = AREA_FRACTIONS,
 ) -> dict[float, float]:
-    df = pd.DataFrame({"score": score, "n_events": n_events, "week": week})
-    by_week = df.groupby("week")
-    rank = by_week["score"].rank(method="first", ascending=False).to_numpy()
-    n_cells = by_week["score"].transform("size").to_numpy()
-    weekly_total = by_week["n_events"].sum()
-    has_events = weekly_total > 0
-
-    out = {}
-    for frac in area_fractions:
-        k = np.maximum(np.rint(frac * n_cells), 1)
-        captured = df["n_events"].where(rank <= k, 0).groupby(df["week"]).sum()
-        out[frac] = float((captured / weekly_total)[has_events].mean())
-    return out
+    weekly = weekly_hit_rates(score, n_events, week, area_fractions)
+    return {frac: float(weekly[frac].mean()) for frac in area_fractions}
 
 
 def expected_calibration_error(

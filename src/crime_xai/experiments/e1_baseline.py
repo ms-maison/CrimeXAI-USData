@@ -49,6 +49,23 @@ def dataset_info(panel_path: Path) -> dict:
     return info
 
 
+def source_result(run_dir: Path, exp_id: str, panel_sha256: str) -> dict:
+    """Provenance of an earlier run's model, read from <run_dir>/results/<exp_id>.json; refuses
+    a model trained on a different panel."""
+    record = json.loads((run_dir / "results" / f"{exp_id}.json").read_text())
+    if record["dataset"]["sha256"] != panel_sha256:
+        raise ValueError(
+            f"{exp_id} was trained on panel {record['dataset']['sha256'][:12]}, "
+            f"not {panel_sha256[:12]}"
+        )
+    return {
+        "exp_id": exp_id,
+        "code_commit": record["code_commit"],
+        "device": record["device"],
+        "panel_sha256": record["dataset"]["sha256"],
+    }
+
+
 def scores(splits: dict[str, Split], probs: dict[str, np.ndarray], city_share_min: float) -> dict:
     out = {}
     for name in ("val", "test"):

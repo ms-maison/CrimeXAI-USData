@@ -44,3 +44,7 @@ tuning:
     gamma: {low: 0.0, high: 10.0}
     subsample: {low: 0.5, high: 1.0}
     colsample_bytree: {low: 0.3, high: 1.0}
+# Paired bootstrap over test weeks: intervals for each model and for differences between models.
+bootstrap:
+  n_boot: 2000
+  level: 0.95
