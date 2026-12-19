@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import argparse
+import logging
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+from pyproj import Transformer
+
+from crime_xai.config import DataConfig, load_data_config
+from crime_xai.features.crime_history import history_features, weekly_counts
+from crime_xai.features.grid import Grid, make_grid
+from crime_xai.features.weeks import (
+    assign_split,
+    first_week_from,
+    full_weeks_until,
+    week_index,
+    week_origin,
+    week_starts,
+)
+from crime_xai.ingest import chicago_boundary, chicago_crime
+
+log = logging.getLogger(__name__)
+
+
+def to_panel(
+    features: dict[str, np.ndarray],
+    counts: np.ndarray,
+    first_week: int,
+    origin: pd.Timestamp,
+    splits: dict[str, tuple[int, int]],
+) -> pd.DataFrame:
+    n_cells, n_weeks = counts.shape
+    weeks = np.arange(first_week, n_weeks)
+    starts = week_starts(origin, n_weeks)[weeks]
+    panel = pd.DataFrame(
+        {
+            "cell_id": np.repeat(np.arange(n_cells, dtype=np.int32), len(weeks)),
+            "week": np.tile(weeks.astype(np.int16), n_cells),
+            "week_start": np.tile(starts, n_cells),
+        }
+    )
+    panel["split"] = assign_split(panel["week_start"].dt.year.to_numpy(), splits)
+    panel["y"] = (counts[:, first_week:] > 0).ravel().astype(np.int8)
+    for name, values in features.items():
+        panel[name] = values[:, first_week:].ravel().astype(np.float32)
+    return panel
+
+
+def build_crime_history(
+    cfg: DataConfig, events: pd.DataFrame, boundary: gpd.GeoDataFrame
+) -> tuple[Grid, pd.DataFrame]:
+    grid = make_grid(boundary.to_crs(cfg.crs), cfg.cell_size_m)
+    to_xy = Transformer.from_crs("EPSG:4326", cfg.crs, always_xy=True)
+    x, y = to_xy.transform(events["longitude"].to_numpy(), events["latitude"].to_numpy())
+    cell_ids = grid.locate(x, y)
+
+    origin = week_origin(cfg.period.history_start)
+    n_weeks = full_weeks_until(origin, cfg.period.end)
+    first_week = first_week_from(origin, cfg.period.start)
+    if first_week < cfg.history.max_lookback:
+        raise ValueError(
+            f"history_start leaves {first_week} weeks of history, "
+            f"features need {cfg.history.max_lookback}"
+        )
+
+    weeks = week_index(events["date"], origin)
+    counts = weekly_counts(cell_ids, weeks, grid.n_cells, n_weeks)
+    log.info(
+        "%d cells, %d weeks, %d of %d events located in the grid",
+        grid.n_cells,
+        n_weeks,
+        int(counts.sum()),
+        len(events),
+    )
+    features = history_features(counts, grid.lookup, cfg.history)
+    return grid, to_panel(features, counts, first_week, origin, cfg.splits)
+
+
+def run(cfg: DataConfig) -> Path:
+    events = pd.read_parquet(chicago_crime.clean_path(cfg))
+    boundary = gpd.read_file(chicago_boundary.boundary_path(cfg))
+    grid, panel = build_crime_history(cfg, events, boundary)
+
+    cfg.paths.processed.mkdir(parents=True, exist_ok=True)
+    grid.cells.to_parquet(cfg.paths.processed / f"grid_{int(cfg.cell_size_m)}m.parquet")
+    out = cfg.paths.processed / "crime_history.parquet"
+    panel.to_parquet(out, index=False)
+    log.info(
+        "panel %s, positive rate by split: %s",
+        panel.shape,
+        panel.groupby("split")["y"].mean().round(4).to_dict(),
+    )
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build the grid and crime-history panel.")
+    parser.add_argument("--config", default="configs/data.yaml")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    run(load_data_config(args.config))
+
+
+if __name__ == "__main__":
+    main()
