@@ -48,3 +48,10 @@ tuning:
 bootstrap:
   n_boot: 2000
   level: 0.95
+# Global importance as in P1, computed on test 2019.
+xai:
+  permutation_repeats: 5
+  top_k: 20
+  # Rows drawn in the SHAP figures; SHAP itself covers every test row.
+  figure_rows: 20000
+  dependence_top: 6

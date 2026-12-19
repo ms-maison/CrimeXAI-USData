@@ -21,3 +21,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - E1 baseline: LR và XGBoost hai nhánh (undersample + Platt; `scale_pos_weight`), notebook Kaggle chạy CPU.
 - Tinh chỉnh XGBoost bằng Optuna cho hai nhánh E1, study SQLite tiếp tục được, notebook Kaggle chạy GPU.
 - Bootstrap ghép cặp theo tuần test cho các mô hình E1 (`e1_bootstrap`): khoảng tin cậy của từng metric và của chênh lệch so với một mô hình mốc.
+- XAI toàn cục kiểu P1 cho XGBoost (`e1_xai`): gain, permutation (mức giảm ROC-AUC tuần) và mean |SHAP| từ TreeSHAP của xgboost, kèm độ đồng thuận giữa ba thứ hạng và hình.
