@@ -70,20 +70,36 @@ def run_logistic(splits: dict[str, Split], cfg: dict, ckpt: Path) -> tuple[dict,
     return probs, {"n_train_rows": len(train.y)}
 
 
+def branch_setup(
+    y_train: np.ndarray, cfg: dict, branch: str, device: str
+) -> tuple[np.ndarray, dict]:
+    """Training rows and XGBoost params of one branch, before any tuned values."""
+    xcfg = cfg["xgboost"]
+    params = {**xcfg["params"], "device": device, "seed": cfg["seed"]}
+    rows = np.arange(len(y_train))
+    if branch == "undersample":
+        ratio = xcfg["branches"]["undersample"]["negatives_per_positive"]
+        rows = undersample(y_train, ratio, cfg["seed"])
+    elif branch == "weighted":
+        params["scale_pos_weight"] = float((y_train == 0).sum() / (y_train == 1).sum())
+    else:
+        raise ValueError(f"unknown branch: {branch}")
+    return rows, params
+
+
 def run_xgb(
-    splits: dict[str, Split], cfg: dict, branch: str, device: str, ckpt: Path
+    splits: dict[str, Split],
+    cfg: dict,
+    branch: str,
+    device: str,
+    ckpt: Path,
+    tuned: dict | None = None,
+    name: str | None = None,
 ) -> tuple[dict, dict]:
     xcfg = cfg["xgboost"]
     train, val = splits["train"], splits["val"]
-    params = {**xcfg["params"], "device": device, "seed": cfg["seed"]}
-    rows = np.arange(len(train.y))
-    if branch == "undersample":
-        ratio = xcfg["branches"]["undersample"]["negatives_per_positive"]
-        rows = undersample(train.y, ratio, cfg["seed"])
-    elif branch == "weighted":
-        params["scale_pos_weight"] = float((train.y == 0).sum() / (train.y == 1).sum())
-    else:
-        raise ValueError(f"unknown branch: {branch}")
+    rows, params = branch_setup(train.y, cfg, branch, device)
+    params.update(tuned or {})
     booster = fit_xgb(
         train.x.iloc[rows],
         train.y[rows],
@@ -93,7 +109,7 @@ def run_xgb(
         xcfg["num_boost_round"],
         xcfg["early_stopping_rounds"],
     )
-    booster.save_model(ckpt / f"e1_xgb_{branch}.ubj")
+    booster.save_model(ckpt / f"{name or f'e1_xgb_{branch}'}.ubj")
     margins = {name: predict_margin(booster, splits[name].x) for name in ("val", "test")}
     # Platt on val, as P1 calibrates after training; ranking metrics are unaffected.
     platt = Platt().fit(margins["val"], val.y)
@@ -111,12 +127,8 @@ def run_xgb(
     return probs, extra
 
 
-def run(cfg: dict, panel_path: Path, out_dir: Path, device: str, models: list[str]) -> list[Path]:
-    splits = load_splits(panel_path)
-    results_dir, ckpt, pred_dir = out_dir / "results", out_dir / "ckpt", out_dir / "predictions"
-    for d in (results_dir, ckpt, pred_dir):
-        d.mkdir(parents=True, exist_ok=True)
-    common = {
+def common_info(splits: dict[str, Split], panel_path: Path, cfg: dict, device: str) -> dict:
+    return {
         "dataset": dataset_info(panel_path),
         "code_commit": code_commit(),
         "seed": cfg["seed"],
@@ -130,6 +142,54 @@ def run(cfg: dict, panel_path: Path, out_dir: Path, device: str, models: list[st
         },
         "features": list(splits["train"].x.columns),
     }
+
+
+def output_dirs(out_dir: Path) -> tuple[Path, Path, Path]:
+    dirs = out_dir / "results", out_dir / "ckpt", out_dir / "predictions"
+    for d in dirs:
+        d.mkdir(parents=True, exist_ok=True)
+    return dirs
+
+
+def write_result(
+    out_dir: Path,
+    splits: dict[str, Split],
+    exp_id: str,
+    model: str,
+    probs: dict[str, np.ndarray],
+    record: dict,
+    cfg: dict,
+) -> Path:
+    """Score the val/test predictions, save them and write results/<exp_id>.json."""
+    metrics = scores(splits, probs, cfg["city_share_min"])
+    pd.concat(
+        pd.DataFrame(
+            {
+                "split": name,
+                "cell_id": splits[name].cell_id,
+                "week": splits[name].week,
+                "prob": probs[name].astype(np.float32),
+            }
+        )
+        for name in ("val", "test")
+    ).to_parquet(out_dir / "predictions" / f"{exp_id}.parquet", index=False)
+    result = {"exp_id": exp_id, "model": model, **record, "metrics": metrics}
+    path = out_dir / "results" / f"{exp_id}.json"
+    path.write_text(json.dumps(result, indent=2, default=float) + "\n")
+    log.info(
+        "%s: test roc_auc_weekly %.3f, pr_auc %.4f, hit_rate@5 %.3f",
+        exp_id,
+        metrics["test"]["roc_auc_weekly"],
+        metrics["test"]["pr_auc"],
+        metrics["test"]["hit_rate@5"],
+    )
+    return path
+
+
+def run(cfg: dict, panel_path: Path, out_dir: Path, device: str, models: list[str]) -> list[Path]:
+    splits = load_splits(panel_path)
+    _, ckpt, _ = output_dirs(out_dir)
+    common = common_info(splits, panel_path, cfg, device)
     written = []
     for model in models:
         start = time.perf_counter()
@@ -140,40 +200,13 @@ def run(cfg: dict, panel_path: Path, out_dir: Path, device: str, models: list[st
             branch = model.removeprefix("xgb_")
             probs, extra = run_xgb(splits, cfg, branch, device, ckpt)
             config = {"xgboost": cfg["xgboost"], "branch": branch}
-        metrics = scores(splits, probs, cfg["city_share_min"])
-        elapsed = time.perf_counter() - start
-        exp_id = f"e1_{model}"
-        pd.concat(
-            pd.DataFrame(
-                {
-                    "split": name,
-                    "cell_id": splits[name].cell_id,
-                    "week": splits[name].week,
-                    "prob": probs[name].astype(np.float32),
-                }
-            )
-            for name in ("val", "test")
-        ).to_parquet(pred_dir / f"{exp_id}.parquet", index=False)
-        result = {
-            "exp_id": exp_id,
-            "model": model,
+        record = {
             "config": config,
             **common,
             **extra,
-            "runtime_s": round(elapsed, 1),
-            "metrics": metrics,
+            "runtime_s": round(time.perf_counter() - start, 1),
         }
-        path = results_dir / f"{exp_id}.json"
-        path.write_text(json.dumps(result, indent=2, default=float) + "\n")
-        log.info(
-            "%s: test roc_auc_weekly %.3f, pr_auc %.4f, hit_rate@5 %.3f (%.0fs)",
-            model,
-            metrics["test"]["roc_auc_weekly"],
-            metrics["test"]["pr_auc"],
-            metrics["test"]["hit_rate@5"],
-            elapsed,
-        )
-        written.append(path)
+        written.append(write_result(out_dir, splits, f"e1_{model}", model, probs, record, cfg))
     return written
 
 

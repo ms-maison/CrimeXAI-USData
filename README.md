@@ -107,6 +107,14 @@ Trên Kaggle, notebook `kaggle/e1_baseline/` clone repo, cài package bằng `--
 .venv/bin/kaggle kernels output thesonmai/crimexai-e1-baseline -p experiments/kaggle/e1_baseline
 ```
 
+Tinh chỉnh XGBoost (Optuna, tham số ở mục `tuning` của `configs/e1.yaml`): mỗi nhánh tối đa 100 trial, chọn theo PR-AUC trên val 2018, có median pruning; sau đó train lại với tham số tốt nhất và ghi `results/e1_xgb_<nhánh>_tuned.json` cùng `results/e1_tuning_<nhánh>.csv`. Study lưu trong `tuning/e1_tuning.db`, chạy lại với `--resume-from` để tiếp tục. Trên Kaggle dùng notebook GPU `kaggle/e1_tuning/`:
+
+```bash
+.venv/bin/python -m crime_xai.experiments.e1_tuning --n-trials 2 --max-rounds 200   # chạy thử local
+.venv/bin/kaggle kernels push -p kaggle/e1_tuning
+.venv/bin/kaggle kernels output thesonmai/crimexai-e1-tuning -p experiments/kaggle/e1_tuning
+```
+
 Trên macOS, xgboost cần OpenMP: `brew install libomp`, hoặc chạy qua `make` (Makefile dùng thư viện OpenMP đi kèm scikit-learn).
 
 ## Cấu trúc

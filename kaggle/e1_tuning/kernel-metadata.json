@@ -1,0 +1,15 @@
+{
+  "id": "thesonmai/crimexai-e1-tuning",
+  "title": "CrimeXAI E1 tuning",
+  "code_file": "e1_tuning.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "thesonmai/crimexai-chicago-panel"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
