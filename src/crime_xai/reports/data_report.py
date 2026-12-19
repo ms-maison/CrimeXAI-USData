@@ -14,6 +14,7 @@ import pandas as pd
 from crime_xai.config import DataConfig, load_data_config
 from crime_xai.features import acs, poi, smart_location
 from crime_xai.ingest import chicago_boundary, chicago_crime
+from crime_xai.reports.style import EMPTY, INK, LINE, MUTED, RAMP, style_axes
 
 log = logging.getLogger(__name__)
 
@@ -21,14 +22,6 @@ NOT_FEATURES = ("cell_id", "week", "week_start", "split", "n_events", "y", "city
 # Groups found by column prefix rather than listed.
 PREFIX_GROUPS = {"Lịch sử crime": ("lag_", "ring"), "Sử dụng đất": ("lu_",)}
 SPLIT_ORDER = ["train", "val", "test"]
-
-INK = "#191919"
-MUTED = "#666666"
-GRID = "#e6e6e6"
-LINE = "#257de0"
-EMPTY = "#efefef"
-# Sequential blue, light to dark.
-RAMP = ["#b6d5f8", "#6aabf1", "#257de0", "#1757ac", "#0e3d7e"]
 
 
 def feature_groups(cfg: DataConfig) -> dict[str, list[str]]:
@@ -180,16 +173,6 @@ def markdown_table(frame: pd.DataFrame, digits: int = 2, index: bool = True) -> 
     rule = "|" + "|".join("---" for _ in frame.columns) + "|"
     body = ["| " + " | ".join(cell(v) for v in row) + " |" for row in frame.itertuples(index=False)]
     return "\n".join([head, rule, *body])
-
-
-def style_axes(ax: plt.Axes) -> None:
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(MUTED)
-    ax.tick_params(colors=MUTED, labelsize=9)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
 
 
 def plot_weekly_rate(panel: pd.DataFrame, path: Path) -> None:
