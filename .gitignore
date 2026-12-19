@@ -32,3 +32,6 @@ kaggle.json
 .DS_Store
 .vscode/
 .idea/
+
+# Kaggle kernel logs
+experiments/**/*.log
