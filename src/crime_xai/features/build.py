@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import logging
+import subprocess
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import geopandas as gpd
@@ -106,6 +110,53 @@ def attach_landuse(
     return panel.merge(lu, on="cell_id", how="inner"), keep
 
 
+def sha256sum(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def code_version() -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "describe", "--always", "--dirty"], capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.stdout.strip()
+
+
+def panel_summary(panel: pd.DataFrame, cfg: DataConfig, n_grid_cells: int) -> dict:
+    return {
+        "target_groups": list(cfg.crime.target_groups),
+        "rows": len(panel),
+        "cells": int(panel["cell_id"].nunique()),
+        "grid_cells": n_grid_cells,
+        "weeks": [str(panel["week_start"].min().date()), str(panel["week_start"].max().date())],
+        "splits": {name: list(years) for name, years in cfg.splits.items()},
+        "positive_rate": panel.groupby("split")["y"].mean().round(5).to_dict(),
+        "cell_size_m": cfg.cell_size_m,
+        "crs": cfg.crs,
+        "min_residential_share": cfg.landuse.min_residential_share,
+        "columns": {name: str(dtype) for name, dtype in panel.dtypes.items()},
+    }
+
+
+def update_manifest(path: Path, file: Path, summary: dict) -> None:
+    """One entry per output file; dataset versions are kept by Kaggle, not in file names."""
+    manifest = json.loads(path.read_text()) if path.exists() else {"files": {}}
+    manifest["files"][file.name] = {
+        **summary,
+        "sha256": sha256sum(file),
+        "code_version": code_version(),
+        "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    manifest["files"] = dict(sorted(manifest["files"].items()))
+    path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+
+
 def run(cfg: DataConfig) -> Path:
     events = pd.read_parquet(chicago_crime.clean_path(cfg))
     boundary = chicago_boundary.load_boundary(cfg)
@@ -118,6 +169,9 @@ def run(cfg: DataConfig) -> Path:
     cells.to_parquet(cfg.paths.processed / f"grid_{int(cfg.cell_size_m)}m.parquet")
     out = cfg.paths.processed / f"panel_{cfg.crime.target_name}.parquet"
     panel.to_parquet(out, index=False)
+    update_manifest(
+        cfg.paths.processed / "manifest.json", out, panel_summary(panel, cfg, grid.n_cells)
+    )
     log.info(
         "kept %d of %d cells; panel %s, positive rate by split: %s",
         int(keep.sum()),

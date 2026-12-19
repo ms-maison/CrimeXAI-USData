@@ -10,4 +10,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Nhóm địa điểm `dwelling` / `garage` / `yard`; biến mục tiêu chính chỉ gồm `dwelling`, file đầu ra đặt tên theo nhóm mục tiêu.
 - Tỷ lệ 11 lớp sử dụng đất CMAP 2015 (`lu_*`), chỉ tính đất trong ranh giới thành phố; giữ ô có ≥ 5% đất ở (10.470 / 15.600 ô).
 - Cột `city_share`: phần diện tích ô nằm trong thành phố, dùng cho phân tích độ nhạy ở các ô biên.
-- Bảng đổi tên thành `panel_<nhóm>.parquet`.
+- Bảng đặt tên cố định `panel_<nhóm>.parquet` kèm `manifest.json`; phiên bản do Kaggle Dataset quản lý.

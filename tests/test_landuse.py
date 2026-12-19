@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import replace
 
 import geopandas as gpd
@@ -9,7 +11,7 @@ import pytest
 from shapely.geometry import box
 
 from crime_xai.config import LanduseSpec
-from crime_xai.features.build import attach_landuse
+from crime_xai.features.build import attach_landuse, update_manifest
 from crime_xai.features.grid import make_grid
 from crime_xai.features.landuse import cell_shares, classify, read_landuse, residential_share
 from crime_xai.ingest.curl_commands import curl_commands
@@ -111,3 +113,17 @@ def test_curl_commands_for_windows_use_curl_exe_and_raw_relative_paths(data_conf
     lines = curl_commands(data_config, windows=True)
     assert all(line.startswith("curl.exe -fL --retry 3 --create-dirs -o ") for line in lines)
     assert any(" -o cmap_lui2015/lui2015_3435.zip " in line for line in lines)
+
+
+def test_update_manifest_keeps_other_files_and_hashes_output(tmp_path):
+    manifest = tmp_path / "manifest.json"
+    for name in ["panel_dwelling.parquet", "panel_dwelling+garage.parquet"]:
+        (tmp_path / name).write_bytes(name.encode())
+        update_manifest(manifest, tmp_path / name, {"rows": 1})
+    (tmp_path / "panel_dwelling.parquet").write_bytes(b"rebuilt")
+    update_manifest(manifest, tmp_path / "panel_dwelling.parquet", {"rows": 2})
+
+    files = json.loads(manifest.read_text())["files"]
+    assert sorted(files) == ["panel_dwelling+garage.parquet", "panel_dwelling.parquet"]
+    assert files["panel_dwelling.parquet"]["rows"] == 2
+    assert files["panel_dwelling.parquet"]["sha256"] == hashlib.sha256(b"rebuilt").hexdigest()
