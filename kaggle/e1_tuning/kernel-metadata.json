@@ -11,5 +11,7 @@
     "thesonmai/crimexai-chicago-panel"
   ],
   "competition_sources": [],
-  "kernel_sources": []
+  "kernel_sources": [
+    "thesonmai/crimexai-e1-baseline"
+  ]
 }

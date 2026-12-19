@@ -22,3 +22,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Tinh chỉnh XGBoost bằng Optuna cho hai nhánh E1, study SQLite tiếp tục được, notebook Kaggle chạy GPU.
 - Bootstrap ghép cặp theo tuần test cho các mô hình E1 (`e1_bootstrap`): khoảng tin cậy của từng metric và của chênh lệch so với một mô hình mốc.
 - XAI toàn cục kiểu P1 cho XGBoost (`e1_xai`): gain, permutation (mức giảm ROC-AUC tuần) và mean |SHAP| từ TreeSHAP của xgboost, kèm độ đồng thuận giữa ba thứ hạng và hình.
+- Nới khoảng tìm kiếm khi tinh chỉnh (tham số tốt nhất của 100 trial đầu nằm ở biên cũ), tăng lên 200 trial mỗi nhánh, chạy tiếp từ study đã commit. Notebook Kaggle `e1_tuning` chạy luôn bootstrap và XAI trên GPU, đọc output của notebook baseline.
