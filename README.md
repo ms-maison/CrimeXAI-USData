@@ -45,6 +45,7 @@ make check          # lint + test
 .venv/bin/python -m crime_xai.features.licenses
 .venv/bin/python -m crime_xai.features.smart_location
 .venv/bin/python -m crime_xai.features.build
+.venv/bin/python -m crime_xai.reports.data_report
 ```
 
 Nếu đã có file thô trong `data/raw/`, hai lệnh `ingest` sẽ dùng file đó thay vì tải lại. Đặt `SOCRATA_APP_TOKEN` (tùy chọn) để tránh bị giới hạn tốc độ.
@@ -72,12 +73,13 @@ Kết quả:
 - `data/interim/burglary_residential.parquet`: các vụ đã lọc, kèm cột `location_group` (`dwelling`, `garage`, `yard`).
 - `data/interim/burglary_location_by_year.csv`: tỷ lệ từng nhãn `location_description` theo năm, để phát hiện nhãn bị đổi giữa các năm.
 - `data/interim/landuse_shares_200m.parquet`: tỷ lệ diện tích từng lớp sử dụng đất trong mỗi ô (chia cho diện tích cả ô, chỉ tính đất trong thành phố).
-- `data/interim/acs_200m.parquet`: các biến kinh tế–xã hội của mỗi ô.
+- `data/interim/acs_200m.parquet`: các biến kinh tế–xã hội của mỗi ô, kèm cờ `imputed_median_income` cho ô phải lấy thu nhập từ ô lân cận.
 - `data/interim/poi_200m.parquet`: khoảng cách và số POI theo lớp của mỗi ô.
 - `data/interim/licenses_200m.parquet`: như trên, cho các lớp cơ sở kinh doanh.
-- `data/interim/smart_location_200m.parquet`: biến hình thái đô thị của mỗi ô.
+- `data/interim/smart_location_200m.parquet`: biến hình thái đô thị của mỗi ô, kèm cờ `imputed_*`.
 - `data/processed/grid_200m.parquet`: lưới (GeoParquet), kèm tỷ lệ sử dụng đất và cột `kept`.
-- `data/processed/panel_<nhóm>.parquet`: bảng ô × tuần (chỉ các ô được giữ) gồm `n_events`, `y`, `split`, các biến lịch sử crime, `city_share`, `lu_*`, `week_of_year`, `holiday`, `temp_c`, `rh`, `prcp_mm`, `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`, `dist_*`, `cnt_*`, dựng từ các nhóm trong `crime.target_groups`. Bảng chính là `panel_dwelling.parquet`; phân tích độ nhạy: `.venv/bin/python -m crime_xai.features.build --target-groups dwelling garage`.
+- `data/processed/panel_<nhóm>.parquet`: bảng ô × tuần (chỉ các ô được giữ) gồm `n_events`, `y`, `split`, các biến lịch sử crime, `city_share`, `lu_*`, `week_of_year`, `holiday`, `temp_c`, `rh`, `prcp_mm`, `pop_density`, `median_income`, `unemployment`, `renter_share`, `vacancy`, `diversity`, `dist_*`, `cnt_*`, `intersection_density`, `landuse_mix`, dựng từ các nhóm trong `crime.target_groups`. Bảng chính là `panel_dwelling.parquet`; phân tích độ nhạy: `.venv/bin/python -m crime_xai.features.build --target-groups dwelling garage`.
+- `reports/data_report.md` và `reports/figures/`: báo cáo dữ liệu của panel hiện tại (tỷ lệ dương, dữ liệu thiếu, phân bố biến, nhãn `location_description`, độ nhạy theo `city_share`). Sinh lại sau mỗi lần dựng panel, trước khi tạo version Kaggle mới.
 - `data/processed/manifest.json`: mỗi file panel một mục gồm số dòng, số ô, tỷ lệ dương theo split, kiểu cột, sha256 và commit đã dựng. Tên file giữ cố định, phiên bản do Kaggle Dataset quản lý.
 
 ## Cấu trúc

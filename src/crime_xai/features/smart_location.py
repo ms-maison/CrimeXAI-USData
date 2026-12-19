@@ -55,17 +55,23 @@ def run(cfg: DataConfig) -> Path:
     zones = read_sld(cfg, boundary)
     names = feature_names(cfg)
     est = interpolate(zones, grid.cells, [], names)
-    n_missing = est[names].isna().sum().to_dict()
+    imputed = est[names].isna()
     for name in names:
         est[name] = fill_from_neighbours(est[name].to_numpy(), grid.lookup)
 
     features = est[names].astype(np.float32)
+    features[[f"imputed_{name}" for name in names]] = imputed.to_numpy()
     features.insert(0, "row", grid.cells["row"].to_numpy())
     features.insert(1, "col", grid.cells["col"].to_numpy())
     out = features_path(cfg)
     out.parent.mkdir(parents=True, exist_ok=True)
     features.reset_index().to_parquet(out, index=False)
-    log.info("%d block groups, filled from neighbours: %s -> %s", len(zones), n_missing, out)
+    log.info(
+        "%d block groups, filled from neighbours: %s -> %s",
+        len(zones),
+        imputed.sum().to_dict(),
+        out,
+    )
     return out
 
 

@@ -139,12 +139,13 @@ def run(cfg: DataConfig) -> Path:
     zones = read_block_groups(block_groups_path(cfg), acs, boundary)
     counts = [name for name in cfg.acs.variables if name != "median_income"]
     est = interpolate(zones, grid.cells, counts, ["median_income"])
-    n_missing = int(est["median_income"].isna().sum())
+    imputed = est["median_income"].isna().to_numpy()
     est["median_income"] = fill_from_neighbours(est["median_income"].to_numpy(), grid.lookup)
 
     features = cell_features(est, cfg.acs, (cfg.cell_size_m / 1000) ** 2).astype(np.float32)
     features.insert(0, "row", grid.cells["row"].to_numpy())
     features.insert(1, "col", grid.cells["col"].to_numpy())
+    features["imputed_median_income"] = imputed
     out = features_path(cfg)
     out.parent.mkdir(parents=True, exist_ok=True)
     features.reset_index().to_parquet(out, index=False)
@@ -153,7 +154,7 @@ def run(cfg: DataConfig) -> Path:
         "in %d cells -> %s",
         len(zones),
         est["population"].sum(),
-        n_missing,
+        int(imputed.sum()),
         out,
     )
     return out

@@ -16,3 +16,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - POI hạ tầng từ OSM (bản 2018-01-01), 6 lớp: `dist_<lớp>` (m, đến POI gần nhất, tính cả POI cách ranh giới tối đa 2 km) và `cnt_<lớp>` (số POI trong 400 m).
 - Cơ sở kinh doanh từ giấy phép Chicago còn hiệu lực ngày 2018-01-01: `bar`, `liquor_store`, `food`, `shop`, cùng dạng `dist_` / `cnt_` như POI.
 - Hình thái đô thị từ EPA Smart Location Database v3: `intersection_density` (D3B), `landuse_mix` (D2A_EPHHM).
+- Báo cáo dữ liệu `reports/data_report.md` sinh từ panel và `manifest.json`.
