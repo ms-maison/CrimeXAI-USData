@@ -131,6 +131,22 @@ Ablation (`e1_ablation`, notebook GPU `kaggle/e1_ablation/`): XGBoost nhánh `sc
 
 Trên macOS, xgboost cần OpenMP: `brew install libomp`, hoặc chạy qua `make` (Makefile dùng thư viện OpenMP đi kèm scikit-learn).
 
+## Thí nghiệm E2 (NAM, NA2M, EBM)
+
+Cùng panel, cùng cách chia và cùng các thước đo như E1; tham số ở `configs/e2.yaml`. Cần thêm `torch` và `interpret-core` (`uv pip install --python .venv/bin/python -e ".[e2]"`); trên máy chỉ chạy test với dữ liệu giả.
+
+- `e2_ebm` (CPU): EBM của `interpret`, 8 outer bag, 10 cặp tương tác do EBM tự chọn (FAST). Ghi bảng độ quan trọng của các term, shape function theo bin (`shapes/e2_ebm*.parquet`) và danh sách cặp, xếp theo độ mạnh.
+- `e2_nam` (GPU): NAM-ExU (1 lớp ExU 1024 đơn vị) và NAM-MLP (64-64-32). Mỗi loại là ensemble 5 mô hình, BCE có `pos_weight`, output penalty, dropout và feature dropout; early stopping theo PR-AUC trên val 2018, Platt trên val. NA2M dùng phần chính như NAM-MLP, thêm mạng con cho 10 cặp của EBM. Ghi độ quan trọng của từng term (mean |f| trên test, sau khi trừ trung bình trên train) và shape function của từng thành viên ensemble (`shapes/`). Thành viên nào đã có checkpoint thì không train lại.
+
+Trên Kaggle, chạy EBM trước; notebook NAM gắn output của `crimexai-e2-ebm` (để lấy cặp tương tác) và của `crimexai-e1-tuning`, rồi bootstrap so mọi mô hình E1 và E2 với XGBoost weighted đã tinh chỉnh (`results/e2_bootstrap.csv`):
+
+```bash
+.venv/bin/kaggle kernels push -p kaggle/e2_ebm
+.venv/bin/kaggle kernels push -p kaggle/e2_nam      # sau khi e2_ebm chạy xong
+.venv/bin/kaggle kernels output thesonmai/crimexai-e2-ebm -p experiments/kaggle/e2_ebm
+.venv/bin/kaggle kernels output thesonmai/crimexai-e2-nam -p experiments/kaggle/e2_nam
+```
+
 ## Cấu trúc
 
 ```

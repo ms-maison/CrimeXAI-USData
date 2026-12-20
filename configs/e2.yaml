@@ -1,0 +1,50 @@
+# E2: glass-box models on the same panel and splits as E1.
+seed: 42
+city_share_min: 0.5
+# Explainable Boosting Machine (interpret), on the CPU. Early stopping uses EBM's own
+# validation draw from train in each outer bag, not val 2018.
+ebm:
+  params:
+    interactions: 10  # top pairs found by FAST; NA2M takes the same pairs
+    outer_bags: 8
+    max_bins: 1024
+    max_interaction_bins: 64
+    learning_rate: 0.015
+    max_rounds: 50000
+    early_stopping_rounds: 100
+    n_jobs: -1
+# NAM and NA2M on the GPU. Inputs: log1p on non-negative columns with train skewness above
+# log_skew, then the train [q, 1 - q] quantile range mapped onto [-1, 1] and clipped.
+nam:
+  log_skew: 2.0
+  clip_quantile: 0.001
+  members: 5  # ensemble; member k is seeded with seed + k
+  train:
+    lr: 0.002
+    weight_decay: 1.0e-5
+    lr_decay: 0.995  # per epoch
+    output_penalty: 0.001  # L2 on each term's output
+    max_epochs: 60
+    patience: 6  # epochs without a better val PR-AUC
+    pos_weight: auto  # train negatives / positives
+    amp: true
+  models:
+    nam_exu: {kind: exu, hidden: [1024], dropout: 0.1, feature_dropout: 0.05, batch_size: 4096}
+    nam_mlp: {kind: mlp, hidden: [64, 64, 32], dropout: 0.1, feature_dropout: 0.05, batch_size: 16384}
+    # Main terms as nam_mlp plus pair nets on the EBM pairs.
+    na2m:
+      kind: mlp
+      hidden: [64, 64, 32]
+      pair_hidden: [64, 64, 32]
+      dropout: 0.1
+      feature_dropout: 0.05
+      batch_size: 16384
+      n_pairs: 10
+  shapes:
+    points: 256  # per main term
+    pair_points: 32  # per axis of a pair term
+    # Train rows used to centre each term on its train mean.
+    centre_rows: 200000
+bootstrap:
+  n_boot: 2000
+  level: 0.95
