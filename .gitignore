@@ -18,6 +18,8 @@ data/*/*
 # Large experiment artefacts
 experiments/**/ckpt/
 *.parquet
+# Shape functions of the glass-box models are small and feed E3.
+!experiments/kaggle/*/shapes/*.parquet
 *.joblib
 *.pt
 
