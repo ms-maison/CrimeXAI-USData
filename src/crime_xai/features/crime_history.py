@@ -6,6 +6,7 @@ Every feature at week t is computed from weeks strictly before t.
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from crime_xai.config import HistoryFeatureSpec
 
@@ -65,3 +66,30 @@ def history_features(
         for k in spec.ring_weeks:
             features[f"ring{d}_{k}w"] = trailing_sum(ring, k)
     return features
+
+
+def expanding_mean(counts: np.ndarray, prior_total: np.ndarray, prior_weeks: int) -> np.ndarray:
+    """Mean weekly count of each cell over every week before t, shape (n_cells, n_weeks).
+
+    prior_total holds each cell's events in the prior_weeks weeks before column 0.
+    """
+    before = np.cumsum(counts, axis=1) - counts
+    return (prior_total[:, None] + before) / (prior_weeks + np.arange(counts.shape[1]))
+
+
+def history_mean(
+    panel: pd.DataFrame, lag_column: str = "lag_52w", lag_weeks: int = 52
+) -> pd.Series:
+    """expanding_mean for a full cell-week panel, aligned with its rows.
+
+    The history before the first panel week is the lag column at that week, so nothing beyond
+    the panel itself is needed.
+    """
+    counts = panel.pivot(index="cell_id", columns="week", values="n_events").sort_index(axis=1)
+    if counts.isna().any().any():
+        raise ValueError("panel is not a full cell x week grid")
+    first = panel.loc[panel["week"] == counts.columns[0]].set_index("cell_id")[lag_column]
+    mean = expanding_mean(counts.to_numpy(), first.loc[counts.index].to_numpy(), lag_weeks)
+    wide = pd.DataFrame(mean, index=counts.index, columns=counts.columns)
+    keys = pd.MultiIndex.from_arrays([panel["cell_id"], panel["week"]])
+    return pd.Series(wide.stack().reindex(keys).to_numpy(), index=panel.index, name="hist_mean")

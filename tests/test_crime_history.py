@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from crime_xai.config import HistoryFeatureSpec
 from crime_xai.features.crime_history import (
+    expanding_mean,
     history_features,
+    history_mean,
     ring_sum,
     trailing_sum,
     weekly_counts,
@@ -93,3 +96,63 @@ def test_history_features_react_to_previous_week(irregular_lookup):
     assert feats["lag_4w"][centre, 9] == 0
     assert feats["ring1_1w"][irregular_lookup[2, 2], 5] == 1
     assert feats["ring2_1w"][irregular_lookup[1, 1], 5] == 1
+
+
+def test_expanding_mean_matches_naive_loop(rng):
+    counts = rng.poisson(0.4, size=(5, 12))
+    prior = rng.poisson(10, size=5)
+    out = expanding_mean(counts, prior, prior_weeks=52)
+    for i in range(5):
+        for t in range(12):
+            assert out[i, t] == pytest.approx((prior[i] + counts[i, :t].sum()) / (52 + t))
+
+
+@pytest.mark.parametrize("t", [0, 3, 11])
+def test_expanding_mean_does_not_use_current_or_future_weeks(rng, t):
+    counts = rng.poisson(0.4, size=(5, 12))
+    perturbed = counts.copy()
+    perturbed[:, t:] = rng.poisson(5.0, size=perturbed[:, t:].shape)
+    prior = rng.poisson(10, size=5)
+    np.testing.assert_array_equal(
+        expanding_mean(counts, prior, 52)[:, : t + 1],
+        expanding_mean(perturbed, prior, 52)[:, : t + 1],
+    )
+
+
+def test_expanding_mean_reacts_to_previous_week():
+    counts = np.zeros((1, 6), dtype=int)
+    counts[0, 2] = 4
+    out = expanding_mean(counts, np.array([0]), prior_weeks=4)
+    assert out[0, 2] == 0
+    assert out[0, 3] == pytest.approx(4 / 7)
+
+
+def test_history_mean_starts_from_the_first_week_lag():
+    # two cells, three weeks, rows deliberately out of order
+    panel = pd.DataFrame(
+        {
+            "cell_id": [1, 0, 0, 1, 0, 1],
+            "week": [5, 5, 6, 6, 7, 7],
+            "n_events": [0, 2, 1, 3, 0, 0],
+            "lag_52w": [13, 26, 0, 0, 0, 0],
+        }
+    ).sample(frac=1, random_state=0)
+    out = history_mean(panel)
+    expected = {
+        (0, 5): 26 / 52,
+        (0, 6): 28 / 53,
+        (0, 7): 29 / 54,
+        (1, 5): 13 / 52,
+        (1, 6): 13 / 53,
+        (1, 7): 16 / 54,
+    }
+    for idx, row in panel.iterrows():
+        assert out[idx] == pytest.approx(expected[(row.cell_id, row.week)])
+
+
+def test_history_mean_rejects_a_gappy_panel():
+    panel = pd.DataFrame(
+        {"cell_id": [0, 0, 1], "week": [0, 1, 0], "n_events": [0, 1, 0], "lag_52w": [0, 0, 0]}
+    )
+    with pytest.raises(ValueError, match="full cell x week"):
+        history_mean(panel)

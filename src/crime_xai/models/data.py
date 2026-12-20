@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from crime_xai.features import crime_history
+
 # Panel columns that identify a row or hold the target; everything else is a model input.
 NOT_FEATURES = ("cell_id", "week", "week_start", "split", "n_events", "y", "city_share")
 
@@ -34,8 +36,12 @@ class Split:
         )
 
 
-def load_splits(path: Path) -> dict[str, Split]:
+def load_splits(path: Path, history_mean: bool = False) -> dict[str, Split]:
+    """Train, val and test parts of the panel; history_mean adds the long-history feature
+    `hist_mean`, computed on the whole panel before it is split."""
     panel = pd.read_parquet(path)
+    if history_mean:
+        panel["hist_mean"] = crime_history.history_mean(panel)
     features = feature_columns(panel)
     out = {}
     for name, part in panel.groupby("split", sort=False):
