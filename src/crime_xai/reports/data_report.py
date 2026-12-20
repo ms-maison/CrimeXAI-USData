@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from crime_xai.config import DataConfig, load_data_config
-from crime_xai.features import acs, poi, smart_location
+from crime_xai.features import acs, poi, smart_location, temporal
 from crime_xai.ingest import chicago_boundary, chicago_crime
 from crime_xai.reports.style import EMPTY, INK, LINE, MUTED, RAMP, style_axes
 
@@ -20,13 +20,13 @@ log = logging.getLogger(__name__)
 
 NOT_FEATURES = ("cell_id", "week", "week_start", "split", "n_events", "y", "city_share")
 # Groups found by column prefix rather than listed.
-PREFIX_GROUPS = {"Lịch sử crime": ("lag_", "ring"), "Sử dụng đất": ("lu_",)}
+PREFIX_GROUPS = {"Lịch sử crime": ("lag_", "ring", "hist_"), "Sử dụng đất": ("lu_",)}
 SPLIT_ORDER = ["train", "val", "test"]
 
 
 def feature_groups(cfg: DataConfig) -> dict[str, list[str]]:
     return {
-        "Thời gian, thời tiết": ["week_of_year", "holiday", "temp_c", "rh", "prcp_mm"],
+        "Thời gian, thời tiết": ["week_of_year", "holiday", *temporal.WEATHER_COLUMNS],
         "Kinh tế–xã hội (ACS)": list(acs.FEATURES),
         "POI hạ tầng (OSM)": poi.feature_names(cfg.poi),
         "Cơ sở kinh doanh (giấy phép)": poi.feature_names(cfg.licenses),

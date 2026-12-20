@@ -141,6 +141,10 @@ class PoiSpec:
     classes: dict[str, dict[str, tuple[str, ...]]]
     radius_m: float
     margin_m: float
+    # Classes mapped as lines (e.g. motorways): points every line_step_m along each way, and
+    # only a distance feature.
+    lines: tuple[str, ...] = ()
+    line_step_m: float = 50.0
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -160,12 +164,13 @@ class PoiSpec:
 @dataclass(frozen=True)
 class HistoryFeatureSpec:
     lag_weeks: tuple[int, ...]
-    rings: tuple[int, ...]
-    ring_weeks: tuple[int, ...]
+    # ring distance -> windows summed over the cells at that distance
+    ring_weeks: dict[int, tuple[int, ...]]
+    history_mean: bool = False
 
     @property
     def max_lookback(self) -> int:
-        return max((*self.lag_weeks, *self.ring_weeks))
+        return max((*self.lag_weeks, *(k for weeks in self.ring_weeks.values() for k in weeks)))
 
 
 @dataclass(frozen=True)
@@ -247,6 +252,8 @@ def load_data_config(path: str | Path) -> DataConfig:
             },
             radius_m=float(cfg["poi"]["radius_m"]),
             margin_m=float(cfg["poi"]["margin_m"]),
+            lines=tuple(cfg["poi"].get("lines", ())),
+            line_step_m=float(cfg["poi"].get("line_step_m", 50.0)),
         ),
         licenses=LicenseSpec(
             url=cfg["business_licenses"]["url"],
@@ -265,6 +272,12 @@ def load_data_config(path: str | Path) -> DataConfig:
             variables={k: str(v) for k, v in cfg["smart_location"]["variables"].items()},
         ),
         kaggle=KaggleSpec(**{k: str(v) for k, v in cfg["kaggle"].items()}),
-        history=HistoryFeatureSpec(**{k: tuple(v) for k, v in cfg["history_features"].items()}),
+        history=HistoryFeatureSpec(
+            lag_weeks=tuple(cfg["history_features"]["lag_weeks"]),
+            ring_weeks={
+                int(d): tuple(weeks) for d, weeks in cfg["history_features"]["ring_weeks"].items()
+            },
+            history_mean=bool(cfg["history_features"].get("history_mean", False)),
+        ),
         paths=Paths(**{k: Path(v) for k, v in cfg["paths"].items()}),
     )

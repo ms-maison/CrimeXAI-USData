@@ -111,6 +111,16 @@ poi:
     rail_station: {railway: [station]}
     bus_stop: {highway: [bus_stop]}
     police: {amenity: [police]}
+    # Further P1 classes (appendix A); P1's public buildings leave out fire and police stations
+    # and hospitals, which are classes of their own.
+    fuel: {amenity: [fuel]}
+    fire_station: {amenity: [fire_station]}
+    hospital: {amenity: [hospital]}
+    library: {amenity: [library]}
+    public_building: {amenity: [townhall, courthouse, post_office], office: [government]}
+    motorway: {highway: [motorway]}
+  lines: [motorway]
+  line_step_m: 50
   # Counts use a radius around the cell centre; distances also see POIs up to margin_m outside the city.
   radius_m: 400
   margin_m: 2000
@@ -141,10 +151,14 @@ smart_location:
     intersection_density: D3B  # pedestrian-oriented intersections per square mile
     landuse_mix: D2A_EPHHM  # entropy of employment and household mix, 0-1
 
+# Windows of P1 (Khalfa et al. 2025, appendix A) for the cell and its 8 neighbours (ring 1).
 history_features:
-  lag_weeks: [1, 2, 4, 8, 52]
-  rings: [1, 2]
-  ring_weeks: [1, 2, 4]
+  lag_weeks: [1, 2, 3, 4, 8, 12, 26, 52]
+  ring_weeks:
+    1: [1, 2, 3, 4, 8, 12, 26, 52]
+    2: [1, 2, 4]
+  # hist_mean: mean weekly count over every week since history_start, beyond P1's windows.
+  history_mean: true
 
 kaggle:
   dataset: thesonmai/crimexai-chicago-panel

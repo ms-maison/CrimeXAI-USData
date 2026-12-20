@@ -26,3 +26,8 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Bảng ánh xạ 76 biến của P1 sang panel Chicago (`reports/p1_feature_mapping.md`).
 - Biến `hist_mean` (số vụ trung bình mỗi tuần của ô trên mọi tuần trước), tính lúc nạp panel, không cần dựng lại panel.
 - Ablation theo nhóm biến cho XGBoost đã tinh chỉnh, notebook Kaggle `e1_ablation` chạy GPU.
+- Panel v2 (theo phụ lục A của P1 và kết quả ablation):
+  - lịch sử crime: `lag_{1,2,3,4,8,12,26,52}w`, `ring1_` cùng 8 cửa sổ đó, `ring2_{1,2,4}w`, và `hist_mean` (số vụ trung bình mỗi tuần từ đầu 2014 đến trước tuần dự báo); cửa sổ cấu hình riêng cho từng vòng ô;
+  - POI hạ tầng OSM thêm trạm xăng, trạm cứu hoả, bệnh viện, thư viện, công sở (`dist_`, `cnt_`) và `dist_motorway` (khoảng cách tới đường cao tốc, đường được rải điểm mỗi 50 m);
+  - thời tiết thêm `dew_point_c`, `pressure_hpa` (áp suất mực nước biển) và `wind_ms` từ GSOD.
+- Tinh chỉnh lại trên panel v2 với study mới; notebook `e1_tuning` chạy cả baseline trên cùng panel trước khi bootstrap.

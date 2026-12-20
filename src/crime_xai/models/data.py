@@ -38,9 +38,9 @@ class Split:
 
 def load_splits(path: Path, history_mean: bool = False) -> dict[str, Split]:
     """Train, val and test parts of the panel; history_mean adds the long-history feature
-    `hist_mean`, computed on the whole panel before it is split."""
+    `hist_mean` when the panel lacks it, computed on the whole panel before it is split."""
     panel = pd.read_parquet(path)
-    if history_mean:
+    if history_mean and "hist_mean" not in panel:
         panel["hist_mean"] = crime_history.history_mean(panel)
     features = feature_columns(panel)
     out = {}

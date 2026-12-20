@@ -29,12 +29,23 @@ def features_path(cfg: DataConfig) -> Path:
 
 
 def feature_names(spec: PoiSpec | LicenseSpec) -> list[str]:
-    return [f"{kind}_{name}" for name in spec.classes for kind in ("dist", "cnt")]
+    lines = getattr(spec, "lines", ())
+    return [
+        f"{kind}_{name}"
+        for name in spec.classes
+        for kind in (("dist",) if name in lines else ("dist", "cnt"))
+    ]
+
+
+# Metres per degree of latitude; a degree of longitude is shorter, so steps along a line are at
+# most line_step_m apart.
+M_PER_DEG = 111_320.0
 
 
 def read_pois(path: Path, spec: PoiSpec) -> pd.DataFrame:
     """One row per (feature, class): tagged nodes as points, areas (closed ways and multipolygon
-    relations) by their centroid. Lines are skipped."""
+    relations) by their centroid. Ways of a line class become points every `line_step_m`; other
+    lines are skipped."""
     wkb = osmium.geom.WKBFactory()
     rows: list[tuple[str, float, float]] = []
     n_failed = 0
@@ -45,6 +56,19 @@ def read_pois(path: Path, spec: PoiSpec) -> pd.DataFrame:
         .with_filter(osmium.filter.KeyFilter(*spec.keys))
     )
     for obj in objects:
+        names = spec.match({tag.k: tag.v for tag in obj.tags})
+        if obj.is_way():
+            line_names = [n for n in names if n in spec.lines]
+            if not line_names:
+                continue
+            try:
+                line = shapely.from_wkb(wkb.create_linestring(obj))
+            except RuntimeError:
+                n_failed += 1
+                continue
+            coords = shapely.get_coordinates(shapely.segmentize(line, spec.line_step_m / M_PER_DEG))
+            rows.extend((name, lon, lat) for name in line_names for lon, lat in coords)
+            continue
         if obj.is_node():
             lon, lat = obj.location.lon, obj.location.lat
         elif obj.is_area():
@@ -56,10 +80,9 @@ def read_pois(path: Path, spec: PoiSpec) -> pd.DataFrame:
             lon, lat = centroid.x, centroid.y
         else:
             continue
-        for name in spec.match({tag.k: tag.v for tag in obj.tags}):
-            rows.append((name, lon, lat))
+        rows.extend((name, lon, lat) for name in names if name not in spec.lines)
     if n_failed:
-        log.info("skipped %d areas with broken geometry", n_failed)
+        log.info("skipped %d areas or lines with broken geometry", n_failed)
     return pd.DataFrame(rows, columns=["class", "lon", "lat"])
 
 
@@ -69,14 +92,16 @@ def poi_features(
     """Distance (m) from each cell centre to the nearest POI of each class and the number of
     POIs within `radius_m`. `points` has projected `x`, `y` columns."""
     out = {}
+    names = feature_names(spec)
     for name in spec.classes:
         xy = points.loc[points["class"] == name, ["x", "y"]].to_numpy()
         if len(xy) == 0:
             raise ValueError(f"no POIs of class '{name}' near the study area")
         tree = cKDTree(xy)
         out[f"dist_{name}"] = tree.query(centres)[0]
-        out[f"cnt_{name}"] = tree.query_ball_point(centres, spec.radius_m, return_length=True)
-    return pd.DataFrame(out)[feature_names(spec)]
+        if f"cnt_{name}" in names:
+            out[f"cnt_{name}"] = tree.query_ball_point(centres, spec.radius_m, return_length=True)
+    return pd.DataFrame(out)[names]
 
 
 def write_cell_features(
@@ -94,9 +119,10 @@ def write_cell_features(
 
     centres = shapely.get_coordinates(grid.cells.geometry.centroid)
     features = poi_features(centres, points, spec)
-    for name in spec.classes:
-        features[f"dist_{name}"] = features[f"dist_{name}"].astype(np.float32)
-        features[f"cnt_{name}"] = features[f"cnt_{name}"].astype(np.int16)
+    for column in features.columns:
+        features[column] = features[column].astype(
+            np.float32 if column.startswith("dist_") else np.int16
+        )
     table = pd.concat(
         [grid.cells[["cell_id", "row", "col"]].reset_index(drop=True), features], axis=1
     )

@@ -24,7 +24,17 @@ MONDAY = pd.Timestamp("2018-12-31")
 def _daily(start: pd.Timestamp, n_days: int) -> pd.DataFrame:
     days = pd.date_range(start, periods=n_days, freq="D")
     i = np.arange(n_days, dtype=float)
-    return pd.DataFrame({"temp_c": i, "rh": 50.0, "prcp_mm": 1.0}, index=days)
+    return pd.DataFrame(
+        {
+            "temp_c": i,
+            "rh": 50.0,
+            "dew_point_c": i - 5,
+            "pressure_hpa": 1015.0,
+            "wind_ms": 4.0,
+            "prcp_mm": 1.0,
+        },
+        index=days,
+    )
 
 
 def test_relative_humidity_is_100_at_dew_point_and_lower_when_drier():
@@ -38,6 +48,8 @@ def test_weekly_weather_means_sums_and_blanks_incomplete_weeks():
     out = weekly_weather(daily, MONDAY, 2)
     assert out.loc[0, "temp_c"] == pytest.approx(3.0)
     assert out.loc[0, "prcp_mm"] == pytest.approx(7.0)
+    assert out.loc[0, "dew_point_c"] == pytest.approx(-2.0)
+    assert out.loc[0, "pressure_hpa"] == pytest.approx(1015.0)
     assert out.loc[1].isna().all()
 
 
@@ -78,11 +90,20 @@ def test_time_features_report_weeks_with_missing_days(small_config):
 def test_read_gsod_converts_units_and_blanks_sentinels(tmp_path):
     path = tmp_path / "gsod.csv"
     pd.DataFrame(
-        {"DATE": ["2019-01-01", "2019-01-02"], "TEMP": [50.0, 9999.9], "DEWP": [50.0, 30.0]}
+        {
+            "DATE": ["2019-01-01", "2019-01-02"],
+            "TEMP": [50.0, 9999.9],
+            "DEWP": [50.0, 9999.9],
+            "SLP": [1013.2, 9999.9],
+            "WDSP": [10.0, 999.9],
+        }
     ).to_csv(path, index=False)
     out = read_gsod([path])
     assert out.loc["2019-01-01", "temp_c"] == pytest.approx(10.0)
     assert out.loc["2019-01-01", "rh"] == pytest.approx(100.0)
+    assert out.loc["2019-01-01", "dew_point_c"] == pytest.approx(10.0)
+    assert out.loc["2019-01-01", "pressure_hpa"] == pytest.approx(1013.2)
+    assert out.loc["2019-01-01", "wind_ms"] == pytest.approx(5.14444)
     assert out.loc["2019-01-02"].isna().all()
 
 

@@ -14,7 +14,9 @@ from crime_xai.features.crime_history import (
     weekly_counts,
 )
 
-SPEC = HistoryFeatureSpec(lag_weeks=(1, 2, 4, 8), rings=(1, 2), ring_weeks=(1, 2, 4))
+SPEC = HistoryFeatureSpec(
+    lag_weeks=(1, 2, 4, 8), ring_weeks={1: (1, 2, 4), 2: (1, 2, 4)}, history_mean=True
+)
 
 
 def test_weekly_counts_drops_events_outside_grid_or_period():
@@ -156,3 +158,29 @@ def test_history_mean_rejects_a_gappy_panel():
     )
     with pytest.raises(ValueError, match="full cell x week"):
         history_mean(panel)
+
+
+def test_history_features_hist_mean_matches_naive_loop(irregular_lookup, rng):
+    n_cells = int((irregular_lookup >= 0).sum())
+    counts = rng.poisson(0.3, size=(n_cells, 12)).astype(np.int32)
+    out = history_features(counts, irregular_lookup, SPEC)["hist_mean"]
+    for i in range(n_cells):
+        for t in range(1, 12):
+            assert out[i, t] == pytest.approx(counts[i, :t].mean())
+
+
+def test_history_features_hist_mean_reacts_to_previous_week(irregular_lookup):
+    n_cells = int((irregular_lookup >= 0).sum())
+    counts = np.zeros((n_cells, 10), dtype=np.int32)
+    counts[0, 4] = 2
+    out = history_features(counts, irregular_lookup, SPEC)["hist_mean"]
+    assert out[0, 4] == 0
+    assert out[0, 5] == pytest.approx(2 / 5)
+
+
+def test_ring_windows_differ_by_ring(irregular_lookup):
+    spec = HistoryFeatureSpec(lag_weeks=(1,), ring_weeks={1: (1, 3), 2: (1,)})
+    n_cells = int((irregular_lookup >= 0).sum())
+    names = set(history_features(np.zeros((n_cells, 5), dtype=np.int32), irregular_lookup, spec))
+    assert names == {"lag_1w", "ring1_1w", "ring1_3w", "ring2_1w"}
+    assert spec.max_lookback == 3

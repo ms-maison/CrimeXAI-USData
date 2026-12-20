@@ -13,8 +13,12 @@ from crime_xai.features.weeks import first_week_from, full_weeks_until, week_ori
 
 log = logging.getLogger(__name__)
 
-GSOD_MISSING = 9999.9
-WEATHER_COLUMNS = ["temp_c", "rh", "prcp_mm"]
+# GSOD marks a missing value with 9s filling the field width.
+GSOD_MISSING = {"TEMP": 9999.9, "DEWP": 9999.9, "SLP": 9999.9, "WDSP": 999.9}
+KNOT_MS = 0.514444
+# Weekly means; precipitation is summed.
+MEAN_COLUMNS = ["temp_c", "rh", "dew_point_c", "pressure_hpa", "wind_ms"]
+WEATHER_COLUMNS = [*MEAN_COLUMNS, "prcp_mm"]
 
 
 def gsod_files(cfg: DataConfig) -> dict[Path, str]:
@@ -39,13 +43,21 @@ def relative_humidity(temp_c: pd.Series, dewpoint_c: pd.Series) -> pd.Series:
 
 def read_gsod(paths: list[Path]) -> pd.DataFrame:
     raw = pd.concat(
-        [pd.read_csv(p, usecols=["DATE", "TEMP", "DEWP"]) for p in paths], ignore_index=True
+        [pd.read_csv(p, usecols=["DATE", *GSOD_MISSING]) for p in paths], ignore_index=True
     )
-    raw = raw.replace(GSOD_MISSING, np.nan)
+    for column, missing in GSOD_MISSING.items():
+        raw[column] = raw[column].mask(raw[column] == missing)
     temp_c = (raw["TEMP"] - 32) / 1.8
     dewpoint_c = (raw["DEWP"] - 32) / 1.8
     return pd.DataFrame(
-        {"temp_c": temp_c.to_numpy(), "rh": relative_humidity(temp_c, dewpoint_c).to_numpy()},
+        {
+            "temp_c": temp_c.to_numpy(),
+            "rh": relative_humidity(temp_c, dewpoint_c).to_numpy(),
+            "dew_point_c": dewpoint_c.to_numpy(),
+            # sea-level pressure, as P1's air pressure
+            "pressure_hpa": raw["SLP"].to_numpy(),
+            "wind_ms": (raw["WDSP"] * KNOT_MS).to_numpy(),
+        },
         index=pd.DatetimeIndex(pd.to_datetime(raw["DATE"]), name="date"),
     )
 
@@ -60,13 +72,13 @@ def read_ghcnd(path: Path) -> pd.DataFrame:
 
 
 def weekly_weather(daily: pd.DataFrame, origin: pd.Timestamp, n_weeks: int) -> pd.DataFrame:
-    """Mean temperature and humidity, total precipitation per Monday-Sunday week. Weeks with a
+    """Means of MEAN_COLUMNS and total precipitation per Monday-Sunday week. Weeks with a
     missing day are NaN."""
     days = pd.date_range(origin, periods=7 * n_weeks, freq="D")
     daily = daily.reindex(days)
     week = np.repeat(np.arange(n_weeks), 7)
     grouped = daily.groupby(week)
-    out = grouped[["temp_c", "rh"]].mean().join(grouped[["prcp_mm"]].sum())
+    out = grouped[MEAN_COLUMNS].mean().join(grouped[["prcp_mm"]].sum())
     out[grouped.count().lt(7).any(axis=1)] = np.nan
     out.index.name = "week"
     return out[WEATHER_COLUMNS]

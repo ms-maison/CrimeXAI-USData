@@ -61,10 +61,14 @@ def history_features(
     counts: np.ndarray, lookup: np.ndarray, spec: HistoryFeatureSpec
 ) -> dict[str, np.ndarray]:
     features = {f"lag_{k}w": trailing_sum(counts, k) for k in spec.lag_weeks}
-    for d in spec.rings:
+    for d, weeks in spec.ring_weeks.items():
         ring = ring_sum(counts, lookup, d)
-        for k in spec.ring_weeks:
+        for k in weeks:
             features[f"ring{d}_{k}w"] = trailing_sum(ring, k)
+    if spec.history_mean:
+        # Week 0 has no history; the panel starts max_lookback weeks later anyway.
+        before = np.cumsum(counts, axis=1) - counts
+        features["hist_mean"] = before / np.maximum(np.arange(counts.shape[1]), 1)
     return features
 
 

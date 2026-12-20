@@ -20,7 +20,7 @@ def small_config(data_config):
         data_config,
         period=Period(date(2014, 1, 1), date(2014, 3, 3), date(2014, 6, 29)),
         splits={"train": (2014, 2014)},
-        history=HistoryFeatureSpec(lag_weeks=(1, 4), rings=(1,), ring_weeks=(1, 4)),
+        history=HistoryFeatureSpec(lag_weeks=(1, 4), ring_weeks={1: (1, 4)}),
     )
 
 
