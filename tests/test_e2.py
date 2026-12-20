@@ -53,6 +53,8 @@ def test_ebm_then_nam_and_na2m_write_results(tmp_path, panel_path, cfg):
     assert [p.stem for p in paths] == ["e2_nam_exu", "e2_nam_mlp", "e2_na2m"]
     na2m = json.loads(paths[2].read_text())
     assert na2m["pairs"] == ebm["pairs"][:1]
+    assert na2m["purified"]
+    assert not json.loads(paths[1].read_text())["purified"]
     assert len(na2m["members"]) == 2
     assert 0 <= na2m["metrics"]["test"]["roc_auc_weekly"] <= 1
     imp = pd.read_csv(out / "results" / "e2_na2m_importance.csv")
@@ -92,3 +94,30 @@ def test_na2m_refuses_an_ebm_from_another_panel(tmp_path, panel_path, cfg):
     (out / "results" / "e2_ebm.json").write_text(json.dumps(record))
     with pytest.raises(ValueError, match="trained on panel"):
         e2_nam.run(cfg, panel_path, out, "cpu", ["na2m"], pairs_run=out)
+
+
+@needs_xgb
+def test_purified_terms_keep_each_row_sum(tmp_path, panel_path, cfg):
+    from crime_xai.models import nam
+    from crime_xai.models.data import load_splits
+
+    splits = load_splits(panel_path)
+    x = splits["train"].x
+    scaler = nam.InputScaler.fit(x, 2.0, 0.01)
+    torch.manual_seed(0)
+    mcfg = {
+        "kind": "mlp",
+        "hidden": [8],
+        "dropout": 0.0,
+        "feature_dropout": 0.0,
+        "pair_hidden": [8],
+    }
+    members = [nam.build(3, mcfg, [(0, 2)]).eval() for _ in range(2)]
+    purifier = e2_nam.Purifier(members, scaler, x, x.iloc[:500], [(0, 2)], n_points=6)
+    z = torch.as_tensor(scaler.transform(x))
+    raw = nam.predict_terms(members[1], z, 256)
+    pure = purifier.apply(1, raw, x)
+    const = purifier.parts[0][1][3]
+    np.testing.assert_allclose(pure.sum(1) + const, raw.sum(1), rtol=1e-5, atol=1e-5)
+    assert not np.allclose(pure[:, 0], raw[:, 0])
+    np.testing.assert_array_equal(pure[:, 1], raw[:, 1])

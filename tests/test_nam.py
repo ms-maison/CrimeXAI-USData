@@ -112,3 +112,64 @@ def test_shape_grid_uses_distinct_values_or_quantiles(rng):
     assert g["a"].is_monotonic_increasing
     assert g["a"].iloc[0] == x["a"].min()
     assert g["a"].iloc[-1] == x["a"].max()
+
+
+def test_purify_pair_moves_main_effects_out_and_keeps_the_sum(rng):
+    a, b = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(0, 2, 5), indexing="ij")
+    w = rng.integers(1, 20, size=a.shape).astype(float)
+    w[0, 0] = 0.0
+    values = 3 * a + np.sin(b) + a * b + 0.5
+    pure, row, col, const = nam.purify_pair(values, w)
+    np.testing.assert_allclose(pure + row[:, None] + col[None, :] + const, values, atol=1e-9)
+    wn = w / w.sum()
+    rows_mean = (wn * pure).sum(1) / wn.sum(1)
+    cols_mean = (wn * pure).sum(0) / wn.sum(0)
+    np.testing.assert_allclose(rows_mean, 0, atol=1e-8)
+    np.testing.assert_allclose(cols_mean, 0, atol=1e-8)
+    assert abs(wn.sum(1) @ row) < 1e-9
+    assert abs(wn.sum(0) @ col) < 1e-9
+
+
+def test_purify_pair_leaves_nothing_of_an_additive_term(rng):
+    a, b = np.meshgrid(np.arange(4.0), np.arange(3.0), indexing="ij")
+    w = np.outer(rng.random(4) + 0.1, rng.random(3) + 0.1)
+    pure, _, _, _ = nam.purify_pair(2 * a - b**2, w)
+    np.testing.assert_allclose(pure, 0, atol=1e-8)
+
+
+def test_grid_index_picks_the_nearest_point():
+    grid = np.array([0.0, 1.0, 4.0])
+    assert nam.grid_index(np.array([-3, 0.4, 0.6, 2.4, 2.6, 9]), grid).tolist() == [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+    ]
+
+
+def test_fit_member_reports_each_epoch_and_stops_when_told(rng):
+    x, y = toy(rng, n=1000)
+    z = torch.as_tensor(nam.InputScaler.fit(x, 2.0, 0.01).transform(x))
+    tc = nam.TrainConfig(0.01, 0.0, 1.0, 0.0, 256, 10, 10, 1.0, False)
+    seen = []
+
+    def stop_after_two(epoch, pr_auc):
+        seen.append((epoch, pr_auc))
+        if epoch == 1:
+            raise RuntimeError("pruned")
+
+    model = nam.build(4, {"kind": "mlp", "hidden": [8], "dropout": 0.0, "feature_dropout": 0.0})
+    with pytest.raises(RuntimeError, match="pruned"):
+        nam.fit_member(
+            model,
+            z[:800],
+            torch.tensor(y[:800], dtype=torch.float32),
+            z[800:],
+            y[800:],
+            tc,
+            0,
+            on_epoch=stop_after_two,
+        )
+    assert [e for e, _ in seen] == [0, 1]

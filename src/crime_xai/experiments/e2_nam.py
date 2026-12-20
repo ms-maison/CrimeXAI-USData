@@ -22,9 +22,12 @@ MODELS = ("nam_exu", "nam_mlp", "na2m")
 
 
 def train_config(cfg: dict, mcfg: dict, y_train: np.ndarray) -> nam.TrainConfig:
-    tcfg = dict(cfg["nam"]["train"])
+    """Training settings of the [nam.train] section, with the model's own overrides on top.
+    pos_weight "auto" is (train negatives / positives) ** pos_weight_power."""
+    tcfg = {**cfg["nam"]["train"], **mcfg.get("train", {})}
+    power = tcfg.pop("pos_weight_power", 1.0)
     if tcfg["pos_weight"] == "auto":
-        tcfg["pos_weight"] = float((y_train == 0).sum() / (y_train == 1).sum())
+        tcfg["pos_weight"] = float((y_train == 0).sum() / (y_train == 1).sum()) ** power
     return nam.TrainConfig(batch_size=mcfg["batch_size"], **tcfg)
 
 
@@ -70,6 +73,46 @@ def train_members(
     return members
 
 
+class Purifier:
+    """Purified NA2M terms. Each pair term is evaluated on a grid of pair_points train
+    quantiles per axis, purified with the train joint frequencies of the grid cells as
+    weights, and the parts moved out are added to the main terms. Row values are mapped to
+    the nearest grid point, so the sum of the terms of a row is unchanged."""
+
+    def __init__(self, members, scaler, x_train, x_centre, pairs, n_points):
+        self.pairs, self.n_features = pairs, x_train.shape[1]
+        small = nam.shape_grid(x_train, n_points)
+        self.grids = [(small.iloc[:, i].unique(), small.iloc[:, j].unique()) for i, j in pairs]
+        device = next(members[0].parameters()).device
+        base = x_train.iloc[:1].to_numpy(np.float64)
+        self.values, self.parts = [], []
+        for p, ((i, j), (ga, gb)) in enumerate(zip(pairs, self.grids, strict=True)):
+            a, b = np.meshgrid(ga, gb, indexing="ij")
+            frame = pd.DataFrame(np.repeat(base, a.size, axis=0), columns=x_train.columns)
+            frame.iloc[:, i], frame.iloc[:, j] = a.ravel(), b.ravel()
+            z = torch.as_tensor(scaler.transform(frame), device=device)
+            col = self.n_features + p
+            vals = [nam.predict_terms(m, z, len(z))[:, col].reshape(a.shape) for m in members]
+            w = np.zeros(a.shape)
+            ia = nam.grid_index(x_centre.iloc[:, i].to_numpy(), ga)
+            ib = nam.grid_index(x_centre.iloc[:, j].to_numpy(), gb)
+            np.add.at(w, (ia, ib), 1.0)
+            self.values.append((a, b))
+            self.parts.append([nam.purify_pair(v, w) for v in vals])
+
+    def apply(self, k: int, terms: np.ndarray, x: pd.DataFrame) -> np.ndarray:
+        """Purified copy of member k's terms for the rows of x (original units)."""
+        out = terms.copy()
+        for p, ((i, j), (ga, gb)) in enumerate(zip(self.pairs, self.grids, strict=True)):
+            _, row, col, const = self.parts[p][k]
+            r = row[nam.grid_index(x.iloc[:, i].to_numpy(), ga)]
+            c = col[nam.grid_index(x.iloc[:, j].to_numpy(), gb)]
+            out[:, i] += r
+            out[:, j] += c
+            out[:, self.n_features + p] -= r + c + const
+        return out
+
+
 def shapes(
     members: list[nam.NAM],
     scaler: nam.InputScaler,
@@ -77,34 +120,32 @@ def shapes(
     offsets: np.ndarray,
     pairs: list,
     scfg: dict,
+    purifier: Purifier | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
-    """Centred main and pair terms of each member on a grid in the original feature units."""
+    """Centred (and, with pairs, purified) main and pair terms of each member on a grid in
+    the original feature units."""
     features = list(x_train.columns)
+    nf = len(features)
     grid = nam.shape_grid(x_train, scfg["points"])
     device = next(members[0].parameters()).device
     z = torch.as_tensor(scaler.transform(grid), device=device)
     rows = []
     for k, m in enumerate(members):
-        values = nam.predict_terms(m, z, len(z))[:, : len(features)] - offsets[k, : len(features)]
+        terms = nam.predict_terms(m, z, len(z))
+        if purifier is not None:
+            terms = purifier.apply(k, terms, grid)
+        values = terms[:, :nf] - offsets[k, :nf]
         for i, f in enumerate(features):
             x, first = np.unique(grid[f].to_numpy(), return_index=True)
             rows.append(pd.DataFrame({"term": f, "x": x, "member": k, "value": values[first, i]}))
     mains = pd.concat(rows, ignore_index=True)
-    if not pairs:
+    if purifier is None:
         return mains, None
-    n = scfg["pair_points"]
-    small = nam.shape_grid(x_train, n)
     rows = []
     for p, (i, j) in enumerate(pairs):
-        a, b = np.meshgrid(small.iloc[:, i].unique(), small.iloc[:, j].unique(), indexing="ij")
-        frame = pd.DataFrame(
-            np.repeat(x_train.iloc[:1].to_numpy(np.float64), a.size, axis=0), columns=features
-        )
-        frame.iloc[:, i], frame.iloc[:, j] = a.ravel(), b.ravel()
-        zp = torch.as_tensor(scaler.transform(frame), device=device)
-        for k, m in enumerate(members):
-            col = len(features) + p
-            v = nam.predict_terms(m, zp, len(zp))[:, col] - offsets[k, col]
+        a, b = purifier.values[p]
+        for k in range(len(members)):
+            pure = purifier.parts[p][k][0]
             rows.append(
                 pd.DataFrame(
                     {
@@ -112,7 +153,7 @@ def shapes(
                         "x1": a.ravel(),
                         "x2": b.ravel(),
                         "member": k,
-                        "value": v,
+                        "value": pure.ravel() - offsets[k, nf + p],
                     }
                 )
             )
@@ -154,23 +195,31 @@ def run_model(
 
     rng = np.random.default_rng(cfg["seed"])
     n_centre = min(len(train.y), ncfg["shapes"]["centre_rows"])
-    centre_rows = torch.as_tensor(np.sort(rng.choice(len(train.y), n_centre, replace=False)))
+    centre = np.sort(rng.choice(len(train.y), n_centre, replace=False))
+    x_centre = train.x.iloc[centre]
+    purifier = (
+        Purifier(models, scaler, train.x, x_centre, pairs, ncfg["shapes"]["pair_points"])
+        if pairs
+        else None
+    )
+
+    def member_terms(k: int, s: str, x: pd.DataFrame, rows: torch.Tensor | None = None):
+        t = tensors[s] if rows is None else tensors[s][rows]
+        raw = nam.predict_terms(models[k], t, tc.batch_size, tc.amp)
+        return raw, (purifier.apply(k, raw, x) if purifier is not None else raw)
+
+    centre_t = torch.as_tensor(centre, device=dev)
     offsets = np.stack(
-        [
-            nam.predict_terms(m, tensors["train"][centre_rows.to(dev)], tc.batch_size, tc.amp).mean(
-                0
-            )
-            for m in models
-        ]
+        [member_terms(k, "train", x_centre, centre_t)[1].mean(0) for k in range(len(models))]
     )
     logits, test_terms = {}, 0.0
     for s in ("val", "test"):
         member_logits = []
         for k, m in enumerate(models):
-            t = nam.predict_terms(m, tensors[s], tc.batch_size, tc.amp)
-            member_logits.append(t.sum(axis=1) + m.bias.item())
+            raw, terms = member_terms(k, s, splits[s].x)
+            member_logits.append(raw.sum(axis=1) + m.bias.item())
             if s == "test":
-                test_terms = test_terms + (t - offsets[k]) / len(models)
+                test_terms = test_terms + (terms - offsets[k]) / len(models)
         logits[s] = np.mean(member_logits, axis=0)
     # The members are trained with pos_weight; Platt on val, as for XGBoost.
     platt = Platt().fit(logits["val"], splits["val"].y)
@@ -183,12 +232,14 @@ def run_model(
         .assign(rank=lambda d: np.arange(1, len(d) + 1))
     )
     importance.to_csv(out_dir / "results" / f"e2_{name}_importance.csv", index=False)
-    mains, pair_shapes = shapes(models, scaler, train.x, offsets, pairs, ncfg["shapes"])
+    mains, pair_shapes = shapes(models, scaler, train.x, offsets, pairs, ncfg["shapes"], purifier)
     shape_dir = out_dir / "shapes"
     shape_dir.mkdir(exist_ok=True)
-    mains.to_parquet(shape_dir / f"e2_{name}.parquet", index=False)
+    mains.to_parquet(shape_dir / f"e2_{name}.parquet", index=False, compression="zstd")
     if pair_shapes is not None:
-        pair_shapes.to_parquet(shape_dir / f"e2_{name}_pairs.parquet", index=False)
+        pair_shapes.to_parquet(
+            shape_dir / f"e2_{name}_pairs.parquet", index=False, compression="zstd"
+        )
 
     record = {
         "config": {"nam": {k: v for k, v in ncfg.items() if k != "models"}, "model": mcfg},
@@ -196,6 +247,8 @@ def run_model(
         "torch": torch.__version__,
         "pos_weight": tc.pos_weight,
         "pairs": [[features[i], features[j]] for i, j in pairs],
+        # Importance and shapes of an NA2M are of its purified terms.
+        "purified": bool(pairs),
         "members": [
             {
                 "seed": cfg["seed"] + k,

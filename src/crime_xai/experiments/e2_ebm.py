@@ -89,8 +89,8 @@ def run(cfg: dict, panel_path: Path, out_dir: Path) -> Path:
     mains, pair_shapes = shape_tables(ebm)
     shape_dir = out_dir / "shapes"
     shape_dir.mkdir(exist_ok=True)
-    mains.to_parquet(shape_dir / "e2_ebm.parquet", index=False)
-    pair_shapes.to_parquet(shape_dir / "e2_ebm_pairs.parquet", index=False)
+    mains.to_parquet(shape_dir / "e2_ebm.parquet", index=False, compression="zstd")
+    pair_shapes.to_parquet(shape_dir / "e2_ebm_pairs.parquet", index=False, compression="zstd")
 
     record = {
         "config": {"ebm": cfg["ebm"]},

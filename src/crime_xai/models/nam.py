@@ -11,6 +11,7 @@ import copy
 import logging
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -187,9 +188,11 @@ def fit_member(
     y_val: np.ndarray,
     tc: TrainConfig,
     seed: int,
+    on_epoch: Callable[[int, float], None] | None = None,
 ) -> tuple[dict, list[dict]]:
     """Train one member; returns the state with the best val PR-AUC and the epoch history.
-    x and y live on the training device; y_val stays on the CPU for scoring."""
+    x and y live on the training device; y_val stays on the CPU for scoring. on_epoch gets
+    the epoch and its val PR-AUC, and may raise to stop training (Optuna pruning)."""
     device = x_train.device
     gen = torch.Generator(device=device).manual_seed(seed)
     opt = torch.optim.AdamW(model.parameters(), lr=tc.lr, weight_decay=tc.weight_decay)
@@ -227,6 +230,8 @@ def fit_member(
             }
         )
         log.info("epoch %d: loss %.4f, val pr_auc %.4f", epoch, total / n, pr_auc)
+        if on_epoch is not None:
+            on_epoch(epoch, pr_auc)
         if pr_auc > best:
             best, best_state, stale = pr_auc, copy.deepcopy(model.state_dict()), 0
         else:
@@ -263,3 +268,32 @@ def shape_grid(x: pd.DataFrame, n_points: int) -> pd.DataFrame:
         cols[c] = v
     length = max(len(v) for v in cols.values())
     return pd.DataFrame({c: np.pad(v, (0, length - len(v)), mode="edge") for c, v in cols.items()})
+
+
+def grid_index(values: np.ndarray, grid: np.ndarray) -> np.ndarray:
+    """Index of the nearest point of a sorted grid."""
+    return np.searchsorted((grid[1:] + grid[:-1]) / 2, values)
+
+
+def purify_pair(
+    values: np.ndarray, weights: np.ndarray, tol: float = 1e-10, max_iter: int = 200
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """Purification of a pair term on a grid (Lengerich et al. 2020): the weighted row and
+    column means are moved out until both are zero. Returns the pure interaction, the parts
+    moved to the first and second main term (each with weighted mean zero) and the constant
+    moved to the intercept; values = pure + row[:, None] + col[None, :] + constant."""
+    w = weights / weights.sum()
+    wr, wc = w.sum(1), w.sum(0)
+    f = values.astype(np.float64).copy()
+    row, col = np.zeros(len(wr)), np.zeros(len(wc))
+    for _ in range(max_iter):
+        mr = np.divide((w * f).sum(1), wr, out=np.zeros_like(wr), where=wr > 0)
+        f -= mr[:, None]
+        row += mr
+        mc = np.divide((w * f).sum(0), wc, out=np.zeros_like(wc), where=wc > 0)
+        f -= mc[None, :]
+        col += mc
+        if max(np.abs(mr).max(), np.abs(mc).max()) < tol:
+            break
+    cr, cc = float(wr @ row), float(wc @ col)
+    return f, row - cr, col - cc, cr + cc
