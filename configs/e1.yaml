@@ -37,11 +37,10 @@ tuning:
   startup_trials: 10
   warmup_rounds: 200
   report_every: 50
-  # Widened after the first 100 trials, whose best values sat on the old bounds (max_depth 10,
-  # min_child_weight 500, gamma 10, subsample 0.5, colsample_bytree 0.3); resumed studies keep
-  # those trials.
+  # Widened twice on panel v1, as the best values sat on the bounds (max_depth 10 then 16,
+  # min_child_weight 500, gamma 10, subsample 0.5, colsample_bytree 0.3).
   space:
-    max_depth: {low: 3, high: 16}
+    max_depth: {low: 3, high: 20}
     min_child_weight: {low: 1, high: 5000, log: true}
     learning_rate: {low: 0.002, high: 0.2, log: true}
     gamma: {low: 0.0, high: 30.0}
@@ -67,8 +66,20 @@ ablation:
   groups:
     crime_history: ["lag_*", "ring*"]
     land_use: ["lu_*"]
-    time_weather: [week_of_year, holiday, temp_c, rh, prcp_mm]
+    time_weather: [week_of_year, holiday, temp_c, rh, dew_point_c, pressure_hpa, wind_ms, prcp_mm]
     acs: [pop_density, median_income, unemployment, renter_share, vacancy, diversity]
-    poi_osm: ["*_bank_atm", "*_school", "*_hotel", "*_rail_station", "*_bus_stop", "*_police"]
+    poi_osm:
+      - "*_bank_atm"
+      - "*_school"
+      - "*_hotel"
+      - "*_rail_station"
+      - "*_bus_stop"
+      - "*_police"
+      - "*_fuel"
+      - "*_fire_station"
+      - "*_hospital"
+      - "*_library"
+      - "*_public_building"
+      - dist_motorway
     licenses: ["*_bar", "*_liquor_store", "*_food", "*_shop"]
     urban_form: [intersection_density, landuse_mix]
