@@ -1,0 +1,245 @@
+{
+  "exp_id": "e1_xgb_undersample_tuned",
+  "model": "xgb_undersample",
+  "config": {
+    "xgboost": {
+      "params": {
+        "objective": "binary:logistic",
+        "eval_metric": "aucpr",
+        "tree_method": "hist",
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "min_child_weight": 1,
+        "gamma": 0.0,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8
+      },
+      "num_boost_round": 3000,
+      "early_stopping_rounds": 100,
+      "branches": {
+        "undersample": {
+          "negatives_per_positive": 1.0
+        },
+        "weighted": {}
+      }
+    },
+    "tuning": {
+      "n_trials": 200,
+      "timeout_hours": 5.0,
+      "num_boost_round": 10000,
+      "early_stopping_rounds": 200,
+      "startup_trials": 10,
+      "warmup_rounds": 200,
+      "report_every": 50,
+      "space": {
+        "max_depth": {
+          "low": 3,
+          "high": 20
+        },
+        "min_child_weight": {
+          "low": 1,
+          "high": 5000,
+          "log": true
+        },
+        "learning_rate": {
+          "low": 0.002,
+          "high": 0.2,
+          "log": true
+        },
+        "gamma": {
+          "low": 0.0,
+          "high": 30.0
+        },
+        "subsample": {
+          "low": 0.3,
+          "high": 1.0
+        },
+        "colsample_bytree": {
+          "low": 0.1,
+          "high": 1.0
+        }
+      }
+    },
+    "branch": "undersample"
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "1dfdbf38ef00988a78a0887380771119a1366b586f061a88cf56f495248c1c27",
+    "built_from": "952b5e5",
+    "matches_manifest": true
+  },
+  "code_commit": "5c2e690",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  },
+  "features": [
+    "lag_1w",
+    "lag_2w",
+    "lag_3w",
+    "lag_4w",
+    "lag_8w",
+    "lag_12w",
+    "lag_26w",
+    "lag_52w",
+    "ring1_1w",
+    "ring1_2w",
+    "ring1_3w",
+    "ring1_4w",
+    "ring1_8w",
+    "ring1_12w",
+    "ring1_26w",
+    "ring1_52w",
+    "ring2_1w",
+    "ring2_2w",
+    "ring2_4w",
+    "hist_mean",
+    "lu_res_single",
+    "lu_res_multi",
+    "lu_mixed_use",
+    "lu_commercial",
+    "lu_institutional",
+    "lu_industrial",
+    "lu_transport_utility",
+    "lu_open_space",
+    "lu_vacant",
+    "lu_water",
+    "lu_street_row",
+    "week_of_year",
+    "holiday",
+    "temp_c",
+    "rh",
+    "dew_point_c",
+    "pressure_hpa",
+    "wind_ms",
+    "prcp_mm",
+    "pop_density",
+    "median_income",
+    "unemployment",
+    "renter_share",
+    "vacancy",
+    "diversity",
+    "dist_bank_atm",
+    "cnt_bank_atm",
+    "dist_school",
+    "cnt_school",
+    "dist_hotel",
+    "cnt_hotel",
+    "dist_rail_station",
+    "cnt_rail_station",
+    "dist_bus_stop",
+    "cnt_bus_stop",
+    "dist_police",
+    "cnt_police",
+    "dist_fuel",
+    "cnt_fuel",
+    "dist_fire_station",
+    "cnt_fire_station",
+    "dist_hospital",
+    "cnt_hospital",
+    "dist_library",
+    "cnt_library",
+    "dist_public_building",
+    "cnt_public_building",
+    "dist_motorway",
+    "dist_bar",
+    "cnt_bar",
+    "dist_liquor_store",
+    "cnt_liquor_store",
+    "dist_food",
+    "cnt_food",
+    "dist_shop",
+    "cnt_shop",
+    "intersection_density",
+    "landuse_mix"
+  ],
+  "tuning": {
+    "trials": {
+      "COMPLETE": 135,
+      "PRUNED": 65
+    },
+    "best_trial": 130,
+    "best_val_pr_auc": 0.0407810425824806,
+    "best_params": {
+      "max_depth": 16,
+      "min_child_weight": 21.26807099779584,
+      "learning_rate": 0.009835033154417168,
+      "gamma": 4.226587258503438,
+      "subsample": 0.540527632477743,
+      "colsample_bytree": 0.5683469818145527
+    },
+    "optuna": "5.1.0"
+  },
+  "n_train_rows": 49236,
+  "best_iteration": 103,
+  "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_depth": 16,
+    "learning_rate": 0.009835033154417168,
+    "min_child_weight": 21.26807099779584,
+    "gamma": 4.226587258503438,
+    "subsample": 0.540527632477743,
+    "colsample_bytree": 0.5683469818145527,
+    "device": "cuda",
+    "seed": 42
+  },
+  "test_uncalibrated": {
+    "brier": 0.20497490465641022,
+    "mean_prob": 0.4411652982234955
+  },
+  "runtime_s": 632.0,
+  "metrics": {
+    "val": {
+      "roc_auc_weekly": 0.7234522955458494,
+      "roc_auc_pooled": 0.7243038035363348,
+      "pr_auc": 0.040837688580044954,
+      "brier": 0.012728983771352757,
+      "ece": 0.0006463204607991902,
+      "hit_rate@5": 0.20187564540820274,
+      "pai@5": 4.037512908164055,
+      "hit_rate@10": 0.3147895098837017,
+      "pai@10": 3.147895098837017,
+      "hit_rate@15": 0.40653513966550814,
+      "pai@15": 2.710234264436721,
+      "hit_rate@20": 0.4768684332044649,
+      "pai@20": 2.3843421660223245
+    },
+    "test": {
+      "roc_auc_weekly": 0.7334264804861168,
+      "roc_auc_pooled": 0.7343824064031875,
+      "pr_auc": 0.03647430347897556,
+      "brier": 0.010734488727671316,
+      "ece": 0.0015380250118781432,
+      "hit_rate@5": 0.22167528129487024,
+      "pai@5": 4.433505625897404,
+      "hit_rate@10": 0.33508304591014765,
+      "pai@10": 3.350830459101476,
+      "hit_rate@15": 0.4272822862361825,
+      "pai@15": 2.848548574907883,
+      "hit_rate@20": 0.49940432166930454,
+      "pai@20": 2.4970216083465226
+    },
+    "test_city_share>=0.5": {
+      "roc_auc_weekly": 0.730754179761792,
+      "roc_auc_pooled": 0.731716855362546,
+      "pr_auc": 0.03650436349520277,
+      "brier": 0.010858535206949998,
+      "ece": 0.0015385384435820703,
+      "hit_rate@5": 0.2200625317817683,
+      "pai@5": 4.401250635635366,
+      "hit_rate@10": 0.3323554804655741,
+      "pai@10": 3.323554804655741,
+      "hit_rate@15": 0.42520290817397366,
+      "pai@15": 2.834686054493158,
+      "hit_rate@20": 0.4967374694609147,
+      "pai@20": 2.4836873473045733
+    }
+  }
+}
