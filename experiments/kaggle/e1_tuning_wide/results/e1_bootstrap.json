@@ -1,0 +1,49 @@
+{
+  "exp_id": "e1_bootstrap",
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26",
+    "built_from": "13ba01d",
+    "matches_manifest": true
+  },
+  "code_commit": "9078a77",
+  "seed": 42,
+  "bootstrap": {
+    "n_boot": 2000,
+    "level": 0.95,
+    "unit": "test week",
+    "reference": "e1_xgb_weighted_tuned"
+  },
+  "models": [
+    {
+      "exp_id": "e1_logistic",
+      "code_commit": "2530c0d",
+      "device": "cpu",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_xgb_undersample",
+      "code_commit": "2530c0d",
+      "device": "cpu",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_xgb_weighted",
+      "code_commit": "2530c0d",
+      "device": "cpu",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_xgb_undersample_tuned",
+      "code_commit": "9078a77",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_xgb_weighted_tuned",
+      "code_commit": "9078a77",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "exp_id": "e1_xai_e1_xgb_weighted_tuned",
+  "model": {
+    "exp_id": "e1_xgb_weighted_tuned",
+    "code_commit": "9078a77",
+    "device": "cuda",
+    "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26",
+    "built_from": "13ba01d",
+    "matches_manifest": true
+  },
+  "code_commit": "9078a77",
+  "seed": 42,
+  "device": "cuda",
+  "xgboost": "3.4.1",
+  "config": {
+    "permutation_repeats": 5,
+    "top_k": 20,
+    "figure_rows": 20000,
+    "dependence_top": 6
+  },
+  "n_test_rows": 533970,
+  "best_iteration": 1103,
+  "permutation_metric": "roc_auc_weekly on the margin",
+  "agreement": [
+    {
+      "a": "gain",
+      "b": "permutation",
+      "spearman": 0.5027417027417028,
+      "jaccard@20": 0.48148148148148145
+    },
+    {
+      "a": "gain",
+      "b": "mean_abs_shap",
+      "spearman": 0.43679653679653685,
+      "jaccard@20": 0.48148148148148145
+    },
+    {
+      "a": "permutation",
+      "b": "mean_abs_shap",
+      "spearman": 0.8255411255411257,
+      "jaccard@20": 0.6666666666666666
+    }
+  ],
+  "top": {
+    "gain": [
+      "lag_52w",
+      "lag_8w",
+      "lu_res_multi",
+      "ring1_4w",
+      "ring2_4w",
+      "lag_4w",
+      "renter_share",
+      "lu_street_row",
+      "ring1_2w",
+      "median_income",
+      "lu_industrial",
+      "lu_commercial",
+      "unemployment",
+      "lu_transport_utility",
+      "lu_res_single",
+      "vacancy",
+      "cnt_police",
+      "ring2_2w",
+      "lag_1w",
+      "pop_density"
+    ],
+    "permutation": [
+      "lu_res_multi",
+      "lag_52w",
+      "lu_street_row",
+      "renter_share",
+      "vacancy",
+      "lu_res_single",
+      "median_income",
+      "ring2_4w",
+      "dist_hotel",
+      "ring1_4w",
+      "unemployment",
+      "dist_rail_station",
+      "pop_density",
+      "lu_transport_utility",
+      "lag_8w",
+      "dist_bus_stop",
+      "dist_liquor_store",
+      "lu_vacant",
+      "dist_bank_atm",
+      "week_of_year"
+    ],
+    "mean_abs_shap": [
+      "lag_52w",
+      "lu_res_multi",
+      "lu_street_row",
+      "renter_share",
+      "ring1_4w",
+      "lu_res_single",
+      "vacancy",
+      "ring2_4w",
+      "unemployment",
+      "week_of_year",
+      "median_income",
+      "rh",
+      "pop_density",
+      "lag_8w",
+      "diversity",
+      "dist_hotel",
+      "temp_c",
+      "lu_transport_utility",
+      "dist_bar",
+      "lu_vacant"
+    ]
+  },
+  "runtime_s": 586.0
+}
