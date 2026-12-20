@@ -27,7 +27,12 @@ def test_scores(test: Split, predictions: Path) -> np.ndarray:
 
 
 def run(
-    cfg: dict, panel_path: Path, predictions: list[Path], reference: str, out_dir: Path
+    cfg: dict,
+    panel_path: Path,
+    predictions: list[Path],
+    reference: str,
+    out_dir: Path,
+    name: str = "e1_bootstrap",
 ) -> Path:
     dataset = dataset_info(panel_path)
     test = load_splits(panel_path)["test"]
@@ -59,16 +64,16 @@ def run(
 
     results = out_dir / "results"
     results.mkdir(parents=True, exist_ok=True)
-    table.to_csv(results / "e1_bootstrap.csv", index=False)
+    table.to_csv(results / f"{name}.csv", index=False)
     record = {
-        "exp_id": "e1_bootstrap",
+        "exp_id": name,
         "dataset": dataset,
         "code_commit": code_commit(),
         "seed": cfg["seed"],
         "bootstrap": {**bcfg, "unit": "test week", "reference": reference},
         "models": sources,
     }
-    path = results / "e1_bootstrap.json"
+    path = results / f"{name}.json"
     path.write_text(json.dumps(record, indent=2) + "\n")
     main_scope = table.loc[table["scope"] == "test"]
     for row in main_scope.itertuples():
@@ -99,10 +104,11 @@ def main() -> None:
     )
     parser.add_argument("--reference", required=True, help="exp_id the others are compared to")
     parser.add_argument("--out", type=Path, default=Path("experiments"))
+    parser.add_argument("--name", default="e1_bootstrap", help="stem of the output files")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     cfg = yaml.safe_load(Path(args.config).read_text())
-    run(cfg, Path(args.panel), args.predictions, args.reference, args.out)
+    run(cfg, Path(args.panel), args.predictions, args.reference, args.out, args.name)
 
 
 if __name__ == "__main__":
