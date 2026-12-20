@@ -122,6 +122,13 @@ Notebook `kaggle/e1_tuning/` chạy tiếp hai bước trên test 2019 ngay sau 
 
 Cả hai đọc `results/<exp_id>.json` nằm cạnh predictions hoặc checkpoint và dừng nếu mô hình được train trên panel có sha256 khác.
 
+Ablation (`e1_ablation`, notebook GPU `kaggle/e1_ablation/`): XGBoost nhánh `scale_pos_weight` với tham số tốt nhất đã commit, lần lượt bỏ từng nhóm biến (nhóm khai báo ở mục `ablation` của `configs/e1.yaml`), thêm bản chỉ có lịch sử crime và bản có `hist_mean`, rồi bootstrap so mọi biến thể với bản đủ biến. `hist_mean` là số vụ trung bình mỗi tuần của ô trên mọi tuần trước tuần dự báo, tính thẳng từ panel; biến này nằm ngoài bộ biến của P1.
+
+```bash
+.venv/bin/kaggle kernels push -p kaggle/e1_ablation
+.venv/bin/kaggle kernels output thesonmai/crimexai-e1-ablation -p experiments/kaggle/e1_ablation
+```
+
 Trên macOS, xgboost cần OpenMP: `brew install libomp`, hoặc chạy qua `make` (Makefile dùng thư viện OpenMP đi kèm scikit-learn).
 
 ## Cấu trúc

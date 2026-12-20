@@ -23,3 +23,6 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - Bootstrap ghép cặp theo tuần test cho các mô hình E1 (`e1_bootstrap`): khoảng tin cậy của từng metric và của chênh lệch so với một mô hình mốc.
 - XAI toàn cục kiểu P1 cho XGBoost (`e1_xai`): gain, permutation (mức giảm ROC-AUC tuần) và mean |SHAP| từ TreeSHAP của xgboost, kèm độ đồng thuận giữa ba thứ hạng và hình.
 - Nới khoảng tìm kiếm khi tinh chỉnh (tham số tốt nhất của 100 trial đầu nằm ở biên cũ), tăng lên 200 trial mỗi nhánh, chạy tiếp từ study đã commit. Notebook Kaggle `e1_tuning` chạy luôn bootstrap và XAI trên GPU, đọc output của notebook baseline.
+- Bảng ánh xạ 76 biến của P1 sang panel Chicago (`reports/p1_feature_mapping.md`).
+- Biến `hist_mean` (số vụ trung bình mỗi tuần của ô trên mọi tuần trước), tính lúc nạp panel, không cần dựng lại panel.
+- Ablation theo nhóm biến cho XGBoost đã tinh chỉnh, notebook Kaggle `e1_ablation` chạy GPU.

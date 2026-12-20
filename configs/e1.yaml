@@ -58,3 +58,17 @@ xai:
   # Rows drawn in the SHAP figures; SHAP itself covers every test row.
   figure_rows: 20000
   dependence_top: 6
+# Leave-one-group-out ablation of the tuned weighted branch, and hist_mean (mean weekly count
+# of the cell over every earlier week), a long-history feature outside P1. Groups use
+# shell-style patterns; every panel feature must fall in exactly one group.
+ablation:
+  branch: weighted
+  history_group: crime_history
+  groups:
+    crime_history: ["lag_*", "ring*"]
+    land_use: ["lu_*"]
+    time_weather: [week_of_year, holiday, temp_c, rh, prcp_mm]
+    acs: [pop_density, median_income, unemployment, renter_share, vacancy, diversity]
+    poi_osm: ["*_bank_atm", "*_school", "*_hotel", "*_rail_station", "*_bus_stop", "*_police"]
+    licenses: ["*_bar", "*_liquor_store", "*_food", "*_shop"]
+    urban_form: [intersection_density, landuse_mix]
