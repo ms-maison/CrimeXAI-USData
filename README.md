@@ -147,6 +147,15 @@ Trên Kaggle, chạy EBM trước; notebook NAM gắn output của `crimexai-e2-
 .venv/bin/kaggle kernels output thesonmai/crimexai-e2-nam -p experiments/kaggle/e2_nam
 ```
 
+NA2M được purify (Lengerich và cs. 2020) trước khi đọc độ quan trọng và shape function: mỗi term cặp được tính trên lưới 32 × 32 phân vị của train, phần trung bình theo hàng và cột (trọng số là tần suất của train trong từng ô lưới) chuyển về hai term chính. Dự báo không đổi.
+
+Tinh chỉnh NAM (`e2_tuning`, mục `nam.tuning` của `configs/e2.yaml`): Optuna tìm learning rate, weight decay, output penalty, dropout, feature dropout và mũ của `pos_weight` cho NAM-MLP và NAM-ExU, mỗi trial train 1 mô hình, chọn theo PR-AUC trên val 2018; sau đó train lại ensemble 5 mô hình (`results/e2_<mô hình>_tuned.json`). Notebook GPU `kaggle/e2_tuning/` gắn output của `crimexai-e2-nam`, `crimexai-e2-ebm` và `crimexai-e1-tuning`, purify NA2M từ các checkpoint có sẵn, tinh chỉnh, rồi bootstrap so mọi mô hình với XGBoost weighted đã tinh chỉnh:
+
+```bash
+.venv/bin/kaggle kernels push -p kaggle/e2_tuning
+.venv/bin/kaggle kernels output thesonmai/crimexai-e2-tuning -p experiments/kaggle/e2_tuning
+```
+
 ## Cấu trúc
 
 ```

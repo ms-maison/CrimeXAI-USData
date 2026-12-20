@@ -26,7 +26,8 @@ nam:
     output_penalty: 0.001  # L2 on each term's output
     max_epochs: 60
     patience: 6  # epochs without a better val PR-AUC
-    pos_weight: auto  # train negatives / positives
+    pos_weight: auto  # (train negatives / positives) ** pos_weight_power
+    pos_weight_power: 1.0
     amp: true
   models:
     nam_exu: {kind: exu, hidden: [1024], dropout: 0.1, feature_dropout: 0.05, batch_size: 4096}
@@ -40,9 +41,27 @@ nam:
       feature_dropout: 0.05
       batch_size: 16384
       n_pairs: 10
+  # Optuna search per model, one member (seed 42) per trial, chosen on val PR-AUC; the
+  # tuned model is then refitted as a full ensemble with the main max_epochs and patience.
+  tuning:
+    n_trials: 30
+    timeout_hours: 4.0  # per model
+    max_epochs: 20
+    patience: 4
+    startup_trials: 5
+    warmup_epochs: 2  # median pruning on val PR-AUC after this epoch
+    space:
+      train:
+        lr: {low: 1.0e-4, high: 1.0e-2, log: true}
+        weight_decay: {low: 1.0e-7, high: 1.0e-3, log: true}
+        output_penalty: {low: 1.0e-4, high: 0.1, log: true}
+        pos_weight_power: {low: 0.0, high: 1.0}
+      model:
+        dropout: {low: 0.0, high: 0.5}
+        feature_dropout: {low: 0.0, high: 0.3}
   shapes:
     points: 256  # per main term
-    pair_points: 32  # per axis of a pair term
+    pair_points: 32  # per axis of a pair term; NA2M pairs are purified on this grid
     # Train rows used to centre each term on its train mean.
     centre_rows: 200000
 bootstrap:

@@ -33,3 +33,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
   - Kaggle Dataset version 2: panel dựng từ commit `952b5e5` (sha256 `1dfdbf38…`), 78 biến.
 - Tinh chỉnh lại trên panel v2 với study mới; notebook `e1_tuning` chạy cả baseline trên cùng panel trước khi bootstrap.
 - E2: EBM (`e2_ebm`, notebook CPU), NAM-ExU, NAM-MLP và NA2M trên các cặp của EBM (`e2_nam`, notebook GPU), bootstrap so với E1.
+- Purify các term cặp của NA2M; tinh chỉnh NAM-MLP và NAM-ExU bằng Optuna (`e2_tuning`, notebook GPU); bảng shape function ghi bằng nén zstd.

@@ -12,7 +12,7 @@ from tests.test_e1_baseline import needs_xgb, toy_panel
 torch = pytest.importorskip("torch")
 pytest.importorskip("interpret")
 
-from crime_xai.experiments import e2_ebm, e2_nam  # noqa: E402
+from crime_xai.experiments import e2_ebm, e2_nam, e2_tuning  # noqa: E402
 from tests.conftest import REPO_ROOT  # noqa: E402
 
 
@@ -121,3 +121,24 @@ def test_purified_terms_keep_each_row_sum(tmp_path, panel_path, cfg):
     np.testing.assert_allclose(pure.sum(1) + const, raw.sum(1), rtol=1e-5, atol=1e-5)
     assert not np.allclose(pure[:, 0], raw[:, 0])
     np.testing.assert_array_equal(pure[:, 1], raw[:, 1])
+
+
+@needs_xgb
+def test_tuning_writes_trials_and_a_tuned_ensemble(tmp_path, panel_path, cfg):
+    cfg["nam"]["tuning"].update(n_trials=2, max_epochs=1, startup_trials=1, warmup_epochs=0)
+    cfg["nam"]["members"] = 1
+    out = tmp_path / "out"
+    paths = e2_tuning.run(cfg, panel_path, out, "cpu", ["nam_mlp"])
+    record = json.loads(paths[0].read_text())
+    assert record["exp_id"] == "e2_nam_mlp_tuned"
+    assert set(record["tuning"]["best_params"]) == {
+        "lr",
+        "weight_decay",
+        "output_penalty",
+        "pos_weight_power",
+        "dropout",
+        "feature_dropout",
+    }
+    assert record["config"]["model"]["train"]["lr"] == record["tuning"]["best_params"]["lr"]
+    assert len(pd.read_csv(out / "results" / "e2_tuning_nam_mlp.csv")) == 2
+    assert (out / "tuning" / "e2_tuning.db").exists()
