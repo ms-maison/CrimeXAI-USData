@@ -1,0 +1,189 @@
+{
+  "exp_id": "e1_ablation_no_crime_history",
+  "model": "xgb_weighted",
+  "config": {
+    "ablation": {
+      "branch": "weighted",
+      "history_group": "crime_history",
+      "groups": {
+        "crime_history": [
+          "lag_*",
+          "ring*"
+        ],
+        "land_use": [
+          "lu_*"
+        ],
+        "time_weather": [
+          "week_of_year",
+          "holiday",
+          "temp_c",
+          "rh",
+          "prcp_mm"
+        ],
+        "acs": [
+          "pop_density",
+          "median_income",
+          "unemployment",
+          "renter_share",
+          "vacancy",
+          "diversity"
+        ],
+        "poi_osm": [
+          "*_bank_atm",
+          "*_school",
+          "*_hotel",
+          "*_rail_station",
+          "*_bus_stop",
+          "*_police"
+        ],
+        "licenses": [
+          "*_bar",
+          "*_liquor_store",
+          "*_food",
+          "*_shop"
+        ],
+        "urban_form": [
+          "intersection_density",
+          "landuse_mix"
+        ]
+      }
+    },
+    "variant": "no_crime_history"
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26",
+    "built_from": "13ba01d",
+    "matches_manifest": true
+  },
+  "code_commit": "358959d",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  },
+  "features": [
+    "lu_res_single",
+    "lu_res_multi",
+    "lu_mixed_use",
+    "lu_commercial",
+    "lu_institutional",
+    "lu_industrial",
+    "lu_transport_utility",
+    "lu_open_space",
+    "lu_vacant",
+    "lu_water",
+    "lu_street_row",
+    "week_of_year",
+    "holiday",
+    "temp_c",
+    "rh",
+    "prcp_mm",
+    "pop_density",
+    "median_income",
+    "unemployment",
+    "renter_share",
+    "vacancy",
+    "diversity",
+    "dist_bank_atm",
+    "cnt_bank_atm",
+    "dist_school",
+    "cnt_school",
+    "dist_hotel",
+    "cnt_hotel",
+    "dist_rail_station",
+    "cnt_rail_station",
+    "dist_bus_stop",
+    "cnt_bus_stop",
+    "dist_police",
+    "cnt_police",
+    "dist_bar",
+    "cnt_bar",
+    "dist_liquor_store",
+    "cnt_liquor_store",
+    "dist_food",
+    "cnt_food",
+    "dist_shop",
+    "cnt_shop",
+    "intersection_density",
+    "landuse_mix"
+  ],
+  "tuned_from": {
+    "exp_id": "e1_xgb_weighted_tuned",
+    "code_commit": "9078a77",
+    "device": "cuda",
+    "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+  },
+  "n_train_rows": 1633320,
+  "best_iteration": 1039,
+  "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_depth": 15,
+    "learning_rate": 0.005704181489275693,
+    "min_child_weight": 1258.5710345981422,
+    "gamma": 15.172962733180587,
+    "subsample": 0.41965764089209784,
+    "colsample_bytree": 0.7184219170579147,
+    "device": "cuda",
+    "seed": 42,
+    "scale_pos_weight": 65.3465756763344
+  },
+  "test_uncalibrated": {
+    "brier": 0.19036556780338287,
+    "mean_prob": 0.3972669839859009
+  },
+  "runtime_s": 46.5,
+  "metrics": {
+    "val": {
+      "roc_auc_weekly": 0.7126554516382613,
+      "roc_auc_pooled": 0.7136295685815985,
+      "pr_auc": 0.037164384002983775,
+      "brier": 0.012750684946022177,
+      "ece": 0.0005896618257654278,
+      "hit_rate@5": 0.1849650952160394,
+      "pai@5": 3.6993019043207878,
+      "hit_rate@10": 0.29165601877420605,
+      "pai@10": 2.91656018774206,
+      "hit_rate@15": 0.38012941989007903,
+      "pai@15": 2.534196132600527,
+      "hit_rate@20": 0.4595761465474026,
+      "pai@20": 2.297880732737013
+    },
+    "test": {
+      "roc_auc_weekly": 0.7188152572448284,
+      "roc_auc_pooled": 0.7200138866996135,
+      "pr_auc": 0.0319473900654321,
+      "brier": 0.01076323084165792,
+      "ece": 0.002105796326054662,
+      "hit_rate@5": 0.2018182994448319,
+      "pai@5": 4.0363659888966374,
+      "hit_rate@10": 0.30782682042224735,
+      "pai@10": 3.078268204222473,
+      "hit_rate@15": 0.39874154313949994,
+      "pai@15": 2.658276954263333,
+      "hit_rate@20": 0.47653212594142813,
+      "pai@20": 2.3826606297071407
+    },
+    "test_city_share>=0.5": {
+      "roc_auc_weekly": 0.7161545820152472,
+      "roc_auc_pooled": 0.7173728767585967,
+      "pr_auc": 0.03197812402745585,
+      "brier": 0.010887569616613545,
+      "ece": 0.002119949256534006,
+      "hit_rate@5": 0.20056780740806807,
+      "pai@5": 4.011356148161361,
+      "hit_rate@10": 0.30503830075939353,
+      "pai@10": 3.0503830075939353,
+      "hit_rate@15": 0.3962710866040607,
+      "pai@15": 2.6418072440270715,
+      "hit_rate@20": 0.4727187385052659,
+      "pai@20": 2.3635936925263294
+    }
+  }
+}

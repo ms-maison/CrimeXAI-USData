@@ -1,0 +1,85 @@
+{
+  "exp_id": "e1_bootstrap",
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26",
+    "built_from": "13ba01d",
+    "matches_manifest": true
+  },
+  "code_commit": "358959d",
+  "seed": 42,
+  "bootstrap": {
+    "n_boot": 2000,
+    "level": 0.95,
+    "unit": "test week",
+    "reference": "e1_ablation_full"
+  },
+  "models": [
+    {
+      "exp_id": "e1_ablation_full",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_full_hist_mean",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_acs",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_crime_history",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_land_use",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_licenses",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_poi_osm",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_time_weather",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_no_urban_form",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_only_crime_history",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    },
+    {
+      "exp_id": "e1_ablation_only_crime_history_hist_mean",
+      "code_commit": "358959d",
+      "device": "cuda",
+      "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+    }
+  ]
+}

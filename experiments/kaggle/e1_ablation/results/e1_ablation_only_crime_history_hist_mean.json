@@ -1,0 +1,157 @@
+{
+  "exp_id": "e1_ablation_only_crime_history_hist_mean",
+  "model": "xgb_weighted",
+  "config": {
+    "ablation": {
+      "branch": "weighted",
+      "history_group": "crime_history",
+      "groups": {
+        "crime_history": [
+          "lag_*",
+          "ring*"
+        ],
+        "land_use": [
+          "lu_*"
+        ],
+        "time_weather": [
+          "week_of_year",
+          "holiday",
+          "temp_c",
+          "rh",
+          "prcp_mm"
+        ],
+        "acs": [
+          "pop_density",
+          "median_income",
+          "unemployment",
+          "renter_share",
+          "vacancy",
+          "diversity"
+        ],
+        "poi_osm": [
+          "*_bank_atm",
+          "*_school",
+          "*_hotel",
+          "*_rail_station",
+          "*_bus_stop",
+          "*_police"
+        ],
+        "licenses": [
+          "*_bar",
+          "*_liquor_store",
+          "*_food",
+          "*_shop"
+        ],
+        "urban_form": [
+          "intersection_density",
+          "landuse_mix"
+        ]
+      }
+    },
+    "variant": "only_crime_history_hist_mean"
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26",
+    "built_from": "13ba01d",
+    "matches_manifest": true
+  },
+  "code_commit": "358959d",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  },
+  "features": [
+    "lag_1w",
+    "lag_2w",
+    "lag_4w",
+    "lag_8w",
+    "lag_52w",
+    "ring1_1w",
+    "ring1_2w",
+    "ring1_4w",
+    "ring2_1w",
+    "ring2_2w",
+    "ring2_4w",
+    "hist_mean"
+  ],
+  "tuned_from": {
+    "exp_id": "e1_xgb_weighted_tuned",
+    "code_commit": "9078a77",
+    "device": "cuda",
+    "panel_sha256": "5ef8306b680945ef8b0b11ae053e28a0ecca08bcc646bcacf5539fcb8d96bf26"
+  },
+  "n_train_rows": 1633320,
+  "best_iteration": 37,
+  "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_depth": 15,
+    "learning_rate": 0.005704181489275693,
+    "min_child_weight": 1258.5710345981422,
+    "gamma": 15.172962733180587,
+    "subsample": 0.41965764089209784,
+    "colsample_bytree": 0.7184219170579147,
+    "device": "cuda",
+    "seed": 42,
+    "scale_pos_weight": 65.3465756763344
+  },
+  "test_uncalibrated": {
+    "brier": 0.23419123888015747,
+    "mean_prob": 0.4833660423755646
+  },
+  "runtime_s": 4.9,
+  "metrics": {
+    "val": {
+      "roc_auc_weekly": 0.710389456881506,
+      "roc_auc_pooled": 0.710754799643025,
+      "pr_auc": 0.03908451210275052,
+      "brier": 0.012742035341407346,
+      "ece": 0.0009177417272600506,
+      "hit_rate@5": 0.20385007634162344,
+      "pai@5": 4.077001526832468,
+      "hit_rate@10": 0.31363355001498205,
+      "pai@10": 3.1363355001498205,
+      "hit_rate@15": 0.39504462332071055,
+      "pai@15": 2.6336308221380706,
+      "hit_rate@20": 0.4668211154809273,
+      "pai@20": 2.334105577404636
+    },
+    "test": {
+      "roc_auc_weekly": 0.7186843127868389,
+      "roc_auc_pooled": 0.7194816843389304,
+      "pr_auc": 0.03633107679969906,
+      "brier": 0.01074313908193209,
+      "ece": 0.001414962728344287,
+      "hit_rate@5": 0.2129919483617079,
+      "pai@5": 4.259838967234158,
+      "hit_rate@10": 0.32435710520068756,
+      "pai@10": 3.2435710520068755,
+      "hit_rate@15": 0.42019248252881275,
+      "pai@15": 2.8012832168587516,
+      "hit_rate@20": 0.49640256719818837,
+      "pai@20": 2.482012835990942
+    },
+    "test_city_share>=0.5": {
+      "roc_auc_weekly": 0.7161693371572145,
+      "roc_auc_pooled": 0.7169621385159103,
+      "pr_auc": 0.03637017879023225,
+      "brier": 0.010867118028589105,
+      "ece": 0.0013845641561921196,
+      "hit_rate@5": 0.21202257565374386,
+      "pai@5": 4.240451513074877,
+      "hit_rate@10": 0.3224775333196575,
+      "pai@10": 3.224775333196575,
+      "hit_rate@15": 0.4175021233634351,
+      "pai@15": 2.7833474890895675,
+      "hit_rate@20": 0.49364054651797035,
+      "pai@20": 2.4682027325898517
+    }
+  }
+}
