@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+torch = pytest.importorskip("torch")
+
+from crime_xai.models import nam  # noqa: E402
+
+
+def toy(rng, n=4000):
+    x = pd.DataFrame(
+        {
+            "a": rng.normal(size=n),
+            "b": rng.normal(size=n),
+            "count": rng.poisson(0.3, n).astype(float) ** 3,
+            "flat": np.ones(n),
+        }
+    ).astype(np.float32)
+    logit = 2.5 * np.tanh(x["a"]) + 0.2 * x["b"] - 3
+    y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(np.int8)
+    return x, y.to_numpy()
+
+
+def test_scaler_logs_skewed_columns_and_maps_to_unit_range(rng):
+    x, _ = toy(rng)
+    s = nam.InputScaler.fit(x, log_skew=2.0, clip_quantile=0.01)
+    assert s.logged.tolist() == [False, False, True, False]
+    z = s.transform(x)
+    assert z.dtype == np.float32
+    assert z.min() >= -1
+    assert z.max() <= 1
+    assert np.all(np.diff(z[np.argsort(x["a"].to_numpy()), 0]) >= 0)
+    assert np.isfinite(z[:, 3]).all()
+    again = nam.InputScaler.from_dict(s.to_dict()).transform(x)
+    np.testing.assert_array_equal(again, z)
+
+
+@pytest.mark.parametrize(("kind", "hidden"), [("exu", [16]), ("mlp", [8, 4])])
+def test_batched_nets_match_one_net_per_feature(kind, hidden):
+    torch.manual_seed(0)
+    nets = nam.FeatureNets(3, 1, kind, hidden, dropout=0.0).eval()
+    x = torch.randn(5, 3, 1)
+    out = nets(x)
+    for i in range(3):
+        alone = torch.zeros(5, 3, 1)
+        alone[:, i] = x[:, i]
+        torch.testing.assert_close(nets(alone)[:, i], out[:, i])
+
+
+def test_logit_is_bias_plus_terms_and_feature_dropout_only_in_training():
+    torch.manual_seed(0)
+    model = nam.NAM(
+        3, "mlp", [8], dropout=0.0, feature_dropout=0.5, pairs=[(0, 2)], pair_hidden=[8]
+    )
+    x = torch.randn(6, 3)
+    model.eval()
+    logit, t = model(x)
+    assert t.shape == (6, 4)
+    torch.testing.assert_close(logit, t.sum(1) + model.bias)
+    model.train()
+    logit, t = model(x)
+    assert not torch.allclose(logit, t.sum(1) + model.bias)
+
+
+def test_pair_term_depends_only_on_its_features():
+    torch.manual_seed(0)
+    model = nam.NAM(3, "mlp", [8], 0.0, 0.0, pairs=[(0, 2)], pair_hidden=[8]).eval()
+    x = torch.randn(4, 3)
+    y = x.clone()
+    y[:, 1] = 7.0
+    torch.testing.assert_close(model.terms(x)[:, 3], model.terms(y)[:, 3])
+
+
+def test_fit_member_learns_the_strong_feature(rng):
+    x, y = toy(rng)
+    s = nam.InputScaler.fit(x, 2.0, 0.01)
+    z = torch.as_tensor(s.transform(x))
+    tc = nam.TrainConfig(
+        lr=0.01,
+        weight_decay=0.0,
+        lr_decay=1.0,
+        output_penalty=0.0,
+        batch_size=512,
+        max_epochs=8,
+        patience=3,
+        pos_weight=1.0,
+        amp=True,
+    )
+    torch.manual_seed(0)
+    model = nam.build(4, {"kind": "mlp", "hidden": [16], "dropout": 0.0, "feature_dropout": 0.0})
+    state, history = nam.fit_member(
+        model, z[:3000], torch.tensor(y[:3000], dtype=torch.float32), z[3000:], y[3000:], tc, 0
+    )
+    assert 1 <= len(history) <= 8
+    model.load_state_dict(state)
+    assert max(h["val_pr_auc"] for h in history) > y[3000:].mean() * 2
+    t = nam.predict_terms(model, z, 1000)
+    spread = (t - t.mean(0)).std(0)
+    assert spread.argmax() == 0
+    np.testing.assert_allclose(
+        nam.predict_logit(model, z, 700), t.sum(1) + model.bias.item(), rtol=1e-5, atol=1e-5
+    )
+
+
+def test_shape_grid_uses_distinct_values_or_quantiles(rng):
+    x, _ = toy(rng)
+    g = nam.shape_grid(x, 50)
+    assert len(g) == 50
+    assert g["flat"].unique().tolist() == [1.0]
+    assert g["a"].is_monotonic_increasing
+    assert g["a"].iloc[0] == x["a"].min()
+    assert g["a"].iloc[-1] == x["a"].max()
