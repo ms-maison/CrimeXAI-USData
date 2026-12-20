@@ -81,7 +81,7 @@ def test_undersample_keeps_every_positive_and_the_ratio():
 
 @needs_xgb
 def test_platt_is_monotone_in_the_margin():
-    from crime_xai.models.xgb import Platt
+    from crime_xai.models.calibration import Platt
 
     rng = np.random.default_rng(0)
     margin = rng.normal(size=500)

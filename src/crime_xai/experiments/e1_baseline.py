@@ -16,9 +16,10 @@ import xgboost
 import yaml
 
 from crime_xai.eval.metrics import evaluate
+from crime_xai.models.calibration import Platt
 from crime_xai.models.data import Split, load_splits
 from crime_xai.models.logistic import fit_logistic
-from crime_xai.models.xgb import Platt, fit_xgb, predict_margin, undersample
+from crime_xai.models.xgb import fit_xgb, predict_margin, undersample
 from crime_xai.provenance import code_version, sha256sum
 
 log = logging.getLogger(__name__)
