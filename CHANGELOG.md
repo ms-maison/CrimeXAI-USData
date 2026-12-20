@@ -30,4 +30,5 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
   - lịch sử crime: `lag_{1,2,3,4,8,12,26,52}w`, `ring1_` cùng 8 cửa sổ đó, `ring2_{1,2,4}w`, và `hist_mean` (số vụ trung bình mỗi tuần từ đầu 2014 đến trước tuần dự báo); cửa sổ cấu hình riêng cho từng vòng ô;
   - POI hạ tầng OSM thêm trạm xăng, trạm cứu hoả, bệnh viện, thư viện, công sở (`dist_`, `cnt_`) và `dist_motorway` (khoảng cách tới đường cao tốc, đường được rải điểm mỗi 50 m);
   - thời tiết thêm `dew_point_c`, `pressure_hpa` (áp suất mực nước biển) và `wind_ms` từ GSOD.
+  - Kaggle Dataset version 2: panel dựng từ commit `952b5e5` (sha256 `1dfdbf38…`), 78 biến.
 - Tinh chỉnh lại trên panel v2 với study mới; notebook `e1_tuning` chạy cả baseline trên cùng panel trước khi bootstrap.
