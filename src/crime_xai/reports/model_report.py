@@ -188,7 +188,12 @@ def nam_curve(shapes: pd.DataFrame, term: str) -> pd.DataFrame:
 
 
 def plot_shapes(
-    terms: list[str], nam: pd.DataFrame, ebm: pd.DataFrame, na2m: pd.DataFrame | None, path: Path
+    terms: list[str],
+    nam: pd.DataFrame,
+    ebm: pd.DataFrame,
+    na2m: pd.DataFrame | None,
+    path: Path,
+    nam_label: str = "NAM-MLP",
 ) -> None:
     cols = 3
     rows = int(np.ceil(len(terms) / cols))
@@ -213,7 +218,7 @@ def plot_shapes(
         ax.fill_between(
             x, mean - c["sd"], mean + c["sd"], color=SERIES["NAM-MLP"], alpha=0.2, linewidth=0
         )
-        ax.plot(x, mean, color=SERIES["NAM-MLP"], linewidth=2, label="NAM-MLP")
+        ax.plot(x, mean, color=SERIES["NAM-MLP"], linewidth=2, label=nam_label)
         if na2m is not None:
             c2 = nam_curve(na2m, term)["mean"]
             ax.plot(
@@ -353,7 +358,7 @@ def build_report(runs: list[Path], ablation_run: Path | None, out_dir: Path) -> 
         if results.get("e2_na2m", {}).get("purified"):
             na2m = pd.read_parquet(latest(runs, "shapes/e2_na2m.parquet"))
         terms = [t for t in results[nam_id]["top_terms"] if " & " not in t][:6]
-        plot_shapes(terms, nam, ebm, na2m, fig_dir / "e2_shapes.png")
+        plot_shapes(terms, nam, ebm, na2m, fig_dir / "e2_shapes.png", LABELS[nam_id])
         lines += [
             f"Shape function của sáu biến đứng đầu theo {LABELS[nam_id]}: đường xanh là trung "
             "bình của 5 thành viên ensemble, dải mờ là ±1 độ lệch chuẩn giữa các thành viên; "
