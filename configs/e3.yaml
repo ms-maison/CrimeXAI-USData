@@ -1,0 +1,29 @@
+# E3: post hoc explanations of the tuned XGBoost (E1) and the tuned NAM-MLP (E2); the NAM's
+# exact additive attribution is the answer KernelSHAP, LIME and ALE on the NAM are scored on.
+seed: 42
+top_k: 10  # Jaccard and sign agreement on the top 10 features of a row
+instances:
+  # A test row is predicted positive when it is in the top 5% of the cells of its week by
+  # the XGBoost margin; rows are drawn per stratum (TP, FP, FN, TN).
+  top_share: 0.05
+  per_stratum: 500
+# Train rows: KernelSHAP's background, and the reference of the exact attributions.
+background_rows: 100
+kernel_shap:
+  nsamples: auto  # 2 * n_features + 2048
+  l1_reg: false  # every feature gets a value (shap's default keeps 10)
+lime:
+  train_rows: 20000  # sample LIME takes its quartiles and feature scales from
+  num_samples: 5000
+removal:
+  per_stratum: 150  # instances in the deletion and insertion curves
+  background_rows: 25  # first rows of the background; removed features take their values
+stability:
+  per_stratum: 25
+  lime_seeds: 10
+  kernel_shap_seeds: 5
+  xgb_seeds: 5  # the E1 model plus refits with other seeds and the same tuned parameters
+effects:
+  features: 8  # top features by the NAM's mean |exact attribution|
+  rows: 50000  # test rows the ALE is averaged over
+  bins: 32

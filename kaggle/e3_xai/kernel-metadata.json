@@ -1,0 +1,19 @@
+{
+  "id": "thesonmai/crimexai-e3-xai",
+  "title": "CrimeXAI E3 XAI",
+  "code_file": "e3_xai.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "thesonmai/crimexai-chicago-panel"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "thesonmai/crimexai-e1-tuning",
+    "thesonmai/crimexai-e2-tuning",
+    "thesonmai/crimexai-e2-ebm"
+  ]
+}

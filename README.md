@@ -156,6 +156,24 @@ Tinh chỉnh NAM (`e2_tuning`, mục `nam.tuning` của `configs/e2.yaml`): Optu
 .venv/bin/kaggle kernels output thesonmai/crimexai-e2-tuning -p experiments/kaggle/e2_tuning
 ```
 
+### E3: so sánh XAI
+
+`e3_xai` (cấu hình `configs/e3.yaml`) giải thích XGBoost weighted đã tinh chỉnh và NAM-MLP đã tinh chỉnh từ checkpoint có sẵn. Margin là logit trước Platt.
+
+- Mẫu: 500 dòng test 2019 cho mỗi tầng TP/FP/FN/TN, trong đó "dự báo dương" là top 5% ô của tuần theo XGBoost. Background là 100 dòng train.
+- XGBoost: TreeSHAP, KernelSHAP (`l1_reg` tắt, mọi biến đều có giá trị), LIME quartile và LIME liên tục.
+- NAM: đáp án chuẩn `f_i(x_i) − mean_B f_i` (B là background), so với KernelSHAP và LIME trên chính NAM: MAE, Pearson, Spearman, Jaccard@10, đúng dấu trên top 10.
+- Deletion/insertion: các biến bị bỏ lấy giá trị của từng dòng background, margin lấy trung bình trên background.
+- Ổn định: 10 seed LIME, 5 seed KernelSHAP, 5 thành viên NAM, 5 seed XGBoost (4 bản train lại với cùng tham số), và xếp hạng của từng tuần test so với cả năm.
+- Hiệu ứng: ALE của hai mô hình, SHAP dependence của XGBoost và shape function của NAM cho 8 biến đứng đầu. Với NAM, ALE phải trùng shape function.
+
+Notebook GPU `kaggle/e3_xai/` gắn output của `crimexai-e1-tuning`, `crimexai-e2-tuning` và `crimexai-e2-ebm`:
+
+```bash
+.venv/bin/kaggle kernels push -p kaggle/e3_xai
+.venv/bin/kaggle kernels output thesonmai/crimexai-e3-xai -p experiments/kaggle/e3_xai
+```
+
 ## Cấu trúc
 
 ```
