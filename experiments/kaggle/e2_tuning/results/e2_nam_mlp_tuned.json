@@ -1,0 +1,305 @@
+{
+  "exp_id": "e2_nam_mlp_tuned",
+  "model": "nam_mlp_tuned",
+  "config": {
+    "nam": {
+      "log_skew": 2.0,
+      "clip_quantile": 0.001,
+      "members": 5,
+      "train": {
+        "lr": 0.002,
+        "weight_decay": 1e-05,
+        "lr_decay": 0.995,
+        "output_penalty": 0.001,
+        "max_epochs": 60,
+        "patience": 6,
+        "pos_weight": "auto",
+        "pos_weight_power": 1.0,
+        "amp": true
+      },
+      "tuning": {
+        "n_trials": 30,
+        "timeout_hours": 4.0,
+        "max_epochs": 20,
+        "patience": 4,
+        "startup_trials": 5,
+        "warmup_epochs": 2,
+        "space": {
+          "train": {
+            "lr": {
+              "low": 0.0001,
+              "high": 0.01,
+              "log": true
+            },
+            "weight_decay": {
+              "low": 1e-07,
+              "high": 0.001,
+              "log": true
+            },
+            "output_penalty": {
+              "low": 0.0001,
+              "high": 0.1,
+              "log": true
+            },
+            "pos_weight_power": {
+              "low": 0.0,
+              "high": 1.0
+            }
+          },
+          "model": {
+            "dropout": {
+              "low": 0.0,
+              "high": 0.5
+            },
+            "feature_dropout": {
+              "low": 0.0,
+              "high": 0.3
+            }
+          }
+        }
+      },
+      "shapes": {
+        "points": 256,
+        "pair_points": 32,
+        "centre_rows": 200000
+      }
+    },
+    "model": {
+      "kind": "mlp",
+      "hidden": [
+        64,
+        64,
+        32
+      ],
+      "dropout": 0.4698729512528655,
+      "feature_dropout": 0.01550240110931593,
+      "batch_size": 16384,
+      "train": {
+        "lr": 0.0036998006021995876,
+        "weight_decay": 0.00018454265075967067,
+        "output_penalty": 0.0003387448690200074,
+        "pos_weight_power": 0.8915401185361117
+      }
+    }
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "1dfdbf38ef00988a78a0887380771119a1366b586f061a88cf56f495248c1c27",
+    "built_from": "952b5e5",
+    "matches_manifest": true
+  },
+  "code_commit": "043f303",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  },
+  "features": [
+    "lag_1w",
+    "lag_2w",
+    "lag_3w",
+    "lag_4w",
+    "lag_8w",
+    "lag_12w",
+    "lag_26w",
+    "lag_52w",
+    "ring1_1w",
+    "ring1_2w",
+    "ring1_3w",
+    "ring1_4w",
+    "ring1_8w",
+    "ring1_12w",
+    "ring1_26w",
+    "ring1_52w",
+    "ring2_1w",
+    "ring2_2w",
+    "ring2_4w",
+    "hist_mean",
+    "lu_res_single",
+    "lu_res_multi",
+    "lu_mixed_use",
+    "lu_commercial",
+    "lu_institutional",
+    "lu_industrial",
+    "lu_transport_utility",
+    "lu_open_space",
+    "lu_vacant",
+    "lu_water",
+    "lu_street_row",
+    "week_of_year",
+    "holiday",
+    "temp_c",
+    "rh",
+    "dew_point_c",
+    "pressure_hpa",
+    "wind_ms",
+    "prcp_mm",
+    "pop_density",
+    "median_income",
+    "unemployment",
+    "renter_share",
+    "vacancy",
+    "diversity",
+    "dist_bank_atm",
+    "cnt_bank_atm",
+    "dist_school",
+    "cnt_school",
+    "dist_hotel",
+    "cnt_hotel",
+    "dist_rail_station",
+    "cnt_rail_station",
+    "dist_bus_stop",
+    "cnt_bus_stop",
+    "dist_police",
+    "cnt_police",
+    "dist_fuel",
+    "cnt_fuel",
+    "dist_fire_station",
+    "cnt_fire_station",
+    "dist_hospital",
+    "cnt_hospital",
+    "dist_library",
+    "cnt_library",
+    "dist_public_building",
+    "cnt_public_building",
+    "dist_motorway",
+    "dist_bar",
+    "cnt_bar",
+    "dist_liquor_store",
+    "cnt_liquor_store",
+    "dist_food",
+    "cnt_food",
+    "dist_shop",
+    "cnt_shop",
+    "intersection_density",
+    "landuse_mix"
+  ],
+  "tuning": {
+    "trials": {
+      "COMPLETE": 15,
+      "PRUNED": 15
+    },
+    "best_trial": 26,
+    "best_val_pr_auc": 0.04031634305741078,
+    "best_params": {
+      "lr": 0.0036998006021995876,
+      "weight_decay": 0.00018454265075967067,
+      "output_penalty": 0.0003387448690200074,
+      "pos_weight_power": 0.8915401185361117,
+      "dropout": 0.4698729512528655,
+      "feature_dropout": 0.01550240110931593
+    },
+    "search_runtime_s": 1869.7,
+    "optuna": "5.1.0"
+  },
+  "torch": "2.11.0+cu130",
+  "pos_weight": 41.52828352691379,
+  "pairs": [],
+  "purified": false,
+  "members": [
+    {
+      "seed": 42,
+      "epochs": 13,
+      "best_epoch": 6,
+      "best_val_pr_auc": 0.04031634305741078
+    },
+    {
+      "seed": 43,
+      "epochs": 12,
+      "best_epoch": 5,
+      "best_val_pr_auc": 0.039790305694695174
+    },
+    {
+      "seed": 44,
+      "epochs": 14,
+      "best_epoch": 7,
+      "best_val_pr_auc": 0.03991526824779803
+    },
+    {
+      "seed": 45,
+      "epochs": 15,
+      "best_epoch": 8,
+      "best_val_pr_auc": 0.04003446496364369
+    },
+    {
+      "seed": 46,
+      "epochs": 13,
+      "best_epoch": 6,
+      "best_val_pr_auc": 0.04025020450003991
+    }
+  ],
+  "top_terms": [
+    "hist_mean",
+    "lu_res_multi",
+    "ring1_52w",
+    "lag_52w",
+    "renter_share",
+    "lu_street_row",
+    "ring2_4w",
+    "lu_transport_utility",
+    "week_of_year",
+    "ring1_26w",
+    "ring1_12w",
+    "lag_26w",
+    "lu_industrial",
+    "vacancy",
+    "unemployment",
+    "lu_institutional",
+    "median_income",
+    "rh",
+    "diversity",
+    "ring1_8w"
+  ],
+  "runtime_s": 611.6,
+  "metrics": {
+    "val": {
+      "roc_auc_weekly": 0.7236262548964076,
+      "roc_auc_pooled": 0.7246464535866743,
+      "pr_auc": 0.040223302135826686,
+      "brier": 0.012731140309749582,
+      "ece": 0.000608087118852219,
+      "hit_rate@5": 0.19790245253528477,
+      "pai@5": 3.958049050705695,
+      "hit_rate@10": 0.3180172325015836,
+      "pai@10": 3.180172325015836,
+      "hit_rate@15": 0.41278207323256155,
+      "pai@15": 2.7518804882170773,
+      "hit_rate@20": 0.48201421511331377,
+      "pai@20": 2.410071075566569
+    },
+    "test": {
+      "roc_auc_weekly": 0.7323835399995029,
+      "roc_auc_pooled": 0.7332630829741283,
+      "pr_auc": 0.037339019538481594,
+      "brier": 0.010732799591041378,
+      "ece": 0.0013597587357275314,
+      "hit_rate@5": 0.22285556046924537,
+      "pai@5": 4.457111209384907,
+      "hit_rate@10": 0.3411409701280725,
+      "pai@10": 3.4114097012807245,
+      "hit_rate@15": 0.4249824069316575,
+      "pai@15": 2.8332160462110503,
+      "hit_rate@20": 0.5025850160528605,
+      "pai@20": 2.5129250802643024
+    },
+    "test_city_share>=0.5": {
+      "roc_auc_weekly": 0.7298370935577022,
+      "roc_auc_pooled": 0.7307348290237441,
+      "pr_auc": 0.03737420489949611,
+      "brier": 0.010856756849117459,
+      "ece": 0.0013523288868553418,
+      "hit_rate@5": 0.22146002733361955,
+      "pai@5": 4.429200546672391,
+      "hit_rate@10": 0.33807117896223454,
+      "pai@10": 3.380711789622345,
+      "hit_rate@15": 0.4223629230862487,
+      "pai@15": 2.8157528205749913,
+      "hit_rate@20": 0.49815212985950114,
+      "pai@20": 2.4907606492975054
+    }
+  }
+}

@@ -1,0 +1,89 @@
+term,mean_abs,rank
+lu_res_multi,0.17490095,1
+hist_mean,0.16285267,2
+lu_street_row,0.11999271,3
+renter_share,0.08896043,4
+lu_res_single,0.08822187,5
+ring1_52w,0.079164885,6
+lag_52w,0.06534011,7
+week_of_year,0.0430688,8
+ring2_4w,0.04292613,9
+lu_res_single & lu_res_multi,0.04090819,10
+vacancy,0.04065923,11
+rh,0.038258675,12
+ring1_26w,0.036324244,13
+dist_hospital,0.031018877,14
+lu_transport_utility,0.030617082,15
+unemployment,0.029746449,16
+pop_density,0.028488534,17
+lag_26w,0.027839363,18
+ring1_12w,0.025890132,19
+hist_mean & lu_street_row,0.02380657,20
+median_income,0.022829026,21
+temp_c & renter_share,0.021376222,22
+holiday,0.021293644,23
+ring1_8w,0.020538755,24
+lu_res_single & temp_c,0.018870272,25
+hist_mean & pop_density,0.018328108,26
+landuse_mix,0.01799649,27
+lag_52w & lu_street_row,0.016863896,28
+temp_c & vacancy,0.016863756,29
+diversity,0.016806241,30
+dist_hotel,0.014782644,31
+lu_industrial,0.014766708,32
+dist_police,0.014491119,33
+lu_institutional,0.014442151,34
+dist_rail_station,0.013612719,35
+ring1_3w,0.012096515,36
+hist_mean & lu_res_single,0.011888175,37
+lag_12w,0.011880088,38
+temp_c,0.0114379125,39
+dist_fuel,0.011232166,40
+wind_ms,0.0109586045,41
+dew_point_c,0.010883571,42
+ring2_2w,0.010774667,43
+ring1_4w,0.010001944,44
+lag_8w,0.009994074,45
+dew_point_c & renter_share,0.009891706,46
+cnt_bar,0.009347454,47
+lag_26w & lu_street_row,0.009187033,48
+ring2_1w,0.008917238,49
+lu_mixed_use,0.008889573,50
+dist_liquor_store,0.008758517,51
+dist_public_building,0.008677611,52
+prcp_mm,0.008613616,53
+dist_library,0.0085816365,54
+dist_bank_atm,0.0070785107,55
+lu_open_space,0.006229468,56
+dist_fire_station,0.005968578,57
+dist_food,0.0059243185,58
+dist_motorway,0.0055544307,59
+lu_vacant,0.0055242865,60
+lag_4w,0.005456369,61
+ring1_1w,0.0054115285,62
+dist_bar,0.005387249,63
+cnt_school,0.0052781864,64
+lu_commercial,0.005168531,65
+cnt_food,0.005104597,66
+intersection_density,0.0050077504,67
+ring1_2w,0.0049277185,68
+lag_3w,0.00446344,69
+cnt_liquor_store,0.004381428,70
+lu_water,0.0043751765,71
+pressure_hpa,0.004089979,72
+cnt_fuel,0.0039961017,73
+lag_1w,0.0039430857,74
+cnt_rail_station,0.0036984424,75
+dist_bus_stop,0.0036691804,76
+cnt_bus_stop,0.0035102328,77
+cnt_shop,0.00299042,78
+cnt_fire_station,0.002596426,79
+lag_2w,0.0024573365,80
+cnt_police,0.0023935696,81
+cnt_hospital,0.0022423288,82
+dist_school,0.002180722,83
+dist_shop,0.0020751003,84
+cnt_bank_atm,0.0019703866,85
+cnt_hotel,0.00193305,86
+cnt_public_building,0.001108893,87
+cnt_library,0.0005061544,88

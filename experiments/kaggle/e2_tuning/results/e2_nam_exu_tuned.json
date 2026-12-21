@@ -1,0 +1,303 @@
+{
+  "exp_id": "e2_nam_exu_tuned",
+  "model": "nam_exu_tuned",
+  "config": {
+    "nam": {
+      "log_skew": 2.0,
+      "clip_quantile": 0.001,
+      "members": 5,
+      "train": {
+        "lr": 0.002,
+        "weight_decay": 1e-05,
+        "lr_decay": 0.995,
+        "output_penalty": 0.001,
+        "max_epochs": 60,
+        "patience": 6,
+        "pos_weight": "auto",
+        "pos_weight_power": 1.0,
+        "amp": true
+      },
+      "tuning": {
+        "n_trials": 30,
+        "timeout_hours": 4.0,
+        "max_epochs": 20,
+        "patience": 4,
+        "startup_trials": 5,
+        "warmup_epochs": 2,
+        "space": {
+          "train": {
+            "lr": {
+              "low": 0.0001,
+              "high": 0.01,
+              "log": true
+            },
+            "weight_decay": {
+              "low": 1e-07,
+              "high": 0.001,
+              "log": true
+            },
+            "output_penalty": {
+              "low": 0.0001,
+              "high": 0.1,
+              "log": true
+            },
+            "pos_weight_power": {
+              "low": 0.0,
+              "high": 1.0
+            }
+          },
+          "model": {
+            "dropout": {
+              "low": 0.0,
+              "high": 0.5
+            },
+            "feature_dropout": {
+              "low": 0.0,
+              "high": 0.3
+            }
+          }
+        }
+      },
+      "shapes": {
+        "points": 256,
+        "pair_points": 32,
+        "centre_rows": 200000
+      }
+    },
+    "model": {
+      "kind": "exu",
+      "hidden": [
+        1024
+      ],
+      "dropout": 0.4492984466263409,
+      "feature_dropout": 0.22272842753160338,
+      "batch_size": 4096,
+      "train": {
+        "lr": 0.00010912219845690217,
+        "weight_decay": 0.0002929815477663814,
+        "output_penalty": 0.0030848076993871196,
+        "pos_weight_power": 0.8855948051214743
+      }
+    }
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "1dfdbf38ef00988a78a0887380771119a1366b586f061a88cf56f495248c1c27",
+    "built_from": "952b5e5",
+    "matches_manifest": true
+  },
+  "code_commit": "043f303",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  },
+  "features": [
+    "lag_1w",
+    "lag_2w",
+    "lag_3w",
+    "lag_4w",
+    "lag_8w",
+    "lag_12w",
+    "lag_26w",
+    "lag_52w",
+    "ring1_1w",
+    "ring1_2w",
+    "ring1_3w",
+    "ring1_4w",
+    "ring1_8w",
+    "ring1_12w",
+    "ring1_26w",
+    "ring1_52w",
+    "ring2_1w",
+    "ring2_2w",
+    "ring2_4w",
+    "hist_mean",
+    "lu_res_single",
+    "lu_res_multi",
+    "lu_mixed_use",
+    "lu_commercial",
+    "lu_institutional",
+    "lu_industrial",
+    "lu_transport_utility",
+    "lu_open_space",
+    "lu_vacant",
+    "lu_water",
+    "lu_street_row",
+    "week_of_year",
+    "holiday",
+    "temp_c",
+    "rh",
+    "dew_point_c",
+    "pressure_hpa",
+    "wind_ms",
+    "prcp_mm",
+    "pop_density",
+    "median_income",
+    "unemployment",
+    "renter_share",
+    "vacancy",
+    "diversity",
+    "dist_bank_atm",
+    "cnt_bank_atm",
+    "dist_school",
+    "cnt_school",
+    "dist_hotel",
+    "cnt_hotel",
+    "dist_rail_station",
+    "cnt_rail_station",
+    "dist_bus_stop",
+    "cnt_bus_stop",
+    "dist_police",
+    "cnt_police",
+    "dist_fuel",
+    "cnt_fuel",
+    "dist_fire_station",
+    "cnt_fire_station",
+    "dist_hospital",
+    "cnt_hospital",
+    "dist_library",
+    "cnt_library",
+    "dist_public_building",
+    "cnt_public_building",
+    "dist_motorway",
+    "dist_bar",
+    "cnt_bar",
+    "dist_liquor_store",
+    "cnt_liquor_store",
+    "dist_food",
+    "cnt_food",
+    "dist_shop",
+    "cnt_shop",
+    "intersection_density",
+    "landuse_mix"
+  ],
+  "tuning": {
+    "trials": {
+      "COMPLETE": 17,
+      "PRUNED": 6
+    },
+    "best_trial": 16,
+    "best_val_pr_auc": 0.03856267001606123,
+    "best_params": {
+      "lr": 0.00010912219845690217,
+      "weight_decay": 0.0002929815477663814,
+      "output_penalty": 0.0030848076993871196,
+      "pos_weight_power": 0.8855948051214743,
+      "dropout": 0.4492984466263409,
+      "feature_dropout": 0.22272842753160338
+    },
+    "search_runtime_s": 14978.6,
+    "optuna": "5.1.0"
+  },
+  "torch": "2.11.0+cu130",
+  "pos_weight": 40.50903636837817,
+  "pairs": [],
+  "purified": false,
+  "members": [
+    {
+      "seed": 42,
+      "epochs": 17,
+      "best_epoch": 10,
+      "best_val_pr_auc": 0.038656152010894056
+    },
+    {
+      "seed": 43,
+      "epochs": 11,
+      "best_epoch": 4,
+      "best_val_pr_auc": 0.03826051956253985
+    },
+    {
+      "seed": 44,
+      "epochs": 14,
+      "best_epoch": 7,
+      "best_val_pr_auc": 0.038233627462196274
+    },
+    {
+      "seed": 45,
+      "epochs": 9,
+      "best_epoch": 2,
+      "best_val_pr_auc": 0.03859281599904416
+    },
+    {
+      "seed": 46,
+      "epochs": 11,
+      "best_epoch": 4,
+      "best_val_pr_auc": 0.038650619846845556
+    }
+  ],
+  "top_terms": [
+    "lu_res_multi",
+    "hist_mean",
+    "lag_52w",
+    "renter_share",
+    "lu_street_row",
+    "median_income",
+    "pop_density",
+    "lu_transport_utility",
+    "ring1_52w",
+    "unemployment",
+    "vacancy",
+    "lu_institutional",
+    "ring1_26w",
+    "dist_hospital",
+    "lu_industrial",
+    "landuse_mix",
+    "diversity",
+    "lag_26w",
+    "ring2_4w",
+    "rh"
+  ],
+  "runtime_s": 4185.9,
+  "metrics": {
+    "val": {
+      "roc_auc_weekly": 0.7190815637827763,
+      "roc_auc_pooled": 0.7199885094706647,
+      "pr_auc": 0.0395055688929174,
+      "brier": 0.012739928029940556,
+      "ece": 0.0008849057793411694,
+      "hit_rate@5": 0.19903760621072314,
+      "pai@5": 3.9807521242144626,
+      "hit_rate@10": 0.3079468711736282,
+      "pai@10": 3.079468711736282,
+      "hit_rate@15": 0.40068318730755087,
+      "pai@15": 2.6712212487170057,
+      "hit_rate@20": 0.4805177434497261,
+      "pai@20": 2.4025887172486304
+    },
+    "test": {
+      "roc_auc_weekly": 0.7280377124652737,
+      "roc_auc_pooled": 0.7283776846155814,
+      "pr_auc": 0.03650264428510292,
+      "brier": 0.010739599568555495,
+      "ece": 0.0014391773444812693,
+      "hit_rate@5": 0.21377590767022775,
+      "pai@5": 4.275518153404555,
+      "hit_rate@10": 0.33721830633635286,
+      "pai@10": 3.3721830633635284,
+      "hit_rate@15": 0.4207893275434003,
+      "pai@15": 2.805262183622669,
+      "hit_rate@20": 0.49579006742543524,
+      "pai@20": 2.478950337127176
+    },
+    "test_city_share>=0.5": {
+      "roc_auc_weekly": 0.725492794579411,
+      "roc_auc_pooled": 0.7258484156774035,
+      "pr_auc": 0.036538177220200564,
+      "brier": 0.01086359017412345,
+      "ece": 0.0014225650562519274,
+      "hit_rate@5": 0.2121242232401952,
+      "pai@5": 4.242484464803904,
+      "hit_rate@10": 0.33542600658991284,
+      "pai@10": 3.3542600658991284,
+      "hit_rate@15": 0.4176990443124714,
+      "pai@15": 2.7846602954164763,
+      "hit_rate@20": 0.49177276314513024,
+      "pai@20": 2.458863815725651
+    }
+  }
+}
