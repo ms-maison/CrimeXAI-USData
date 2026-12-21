@@ -28,6 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 e2 = ["torch>=2.3", "interpret-core>=0.7"]
+e3 = ["shap>=0.46", "lime>=0.2"]
 dev = [
   "pytest>=8",
   "pytest-cov>=5",
