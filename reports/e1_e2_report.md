@@ -1,6 +1,6 @@
 # Báo cáo E1–E2: XGBoost và các mô hình glass-box
 
-Sinh bằng `python -m crime_xai.reports.model_report` từ kết quả Kaggle đã commit (`experiments/kaggle/e1_v2`, `experiments/kaggle/e2_ebm`, `experiments/kaggle/e2_nam`). Mọi mô hình train trên cùng panel (sha256 `1dfdbf38`), chia train 2015–2017, val 2018, test 2019.
+Sinh bằng `python -m crime_xai.reports.model_report` từ kết quả Kaggle đã commit (`experiments/kaggle/e1_v2`, `experiments/kaggle/e2_ebm`, `experiments/kaggle/e2_nam`, `experiments/kaggle/e2_tuning`). Mọi mô hình train trên cùng panel (sha256 `1dfdbf38`), chia train 2015–2017, val 2018, test 2019.
 
 ## 1. Hiệu năng trên test 2019
 
@@ -13,7 +13,9 @@ ROC-AUC tuần là trung bình ROC-AUC của từng tuần; HR@k là tỷ lệ s
 | XGBoost scale_pos_weight | 0,733 [0,725; 0,740] | 0,0371 | 21,9 | 33,4 | 42,1 | 50,1 | 2,51 | 0,0107 | 0,0015 |
 | EBM | 0,733 [0,726; 0,741] | 0,0365 | 22,1 | 33,9 | 42,7 | 50,3 | 2,51 | 0,0107 | 0,0023 |
 | NAM-ExU | 0,722 [0,714; 0,729] | 0,0354 | 20,9 | 32,5 | 40,9 | 48,4 | 2,42 | 0,0108 | 0,0017 |
+| NAM-ExU, tinh chỉnh | 0,728 [0,721; 0,735] | 0,0365 | 21,4 | 33,7 | 42,1 | 49,6 | 2,48 | 0,0107 | 0,0014 |
 | NAM-MLP | 0,733 [0,726; 0,740] | 0,0371 | 21,8 | 34,0 | 42,8 | 50,4 | 2,52 | 0,0107 | 0,0014 |
+| NAM-MLP, tinh chỉnh | 0,732 [0,725; 0,739] | 0,0373 | 22,3 | 34,1 | 42,5 | 50,3 | 2,51 | 0,0107 | 0,0014 |
 | NA2M | 0,734 [0,727; 0,741] | 0,0372 | 21,9 | 34,0 | 42,9 | 50,2 | 2,51 | 0,0107 | 0,0014 |
 | P1 (Ghent, số trong bài) | 0,78 | – | 21 | 36 | 49 | 58 | – | – | – |
 
@@ -25,7 +27,9 @@ Chênh lệch so với XGBoost scale_pos_weight (mốc E1), KTC 95%; in đậm k
 | XGBoost undersample + Platt | 0,001 [-0,001; 0,002] | **-0,0006 [-0,0013; -0,0000]** | 0,1 [-0,4; 0,7] | -0,2 [-0,8; 0,4] |
 | EBM | 0,001 [-0,001; 0,002] | -0,0006 [-0,0012; 0,0000] | 0,5 [-0,1; 1,1] | 0,1 [-0,5; 0,8] |
 | NAM-ExU | **-0,011 [-0,014; -0,008]** | **-0,0017 [-0,0026; -0,0008]** | -0,9 [-1,8; 0,0] | **-1,7 [-2,7; -0,6]** |
+| NAM-ExU, tinh chỉnh | **-0,005 [-0,007; -0,002]** | -0,0006 [-0,0014; 0,0002] | 0,4 [-0,3; 1,0] | -0,5 [-1,4; 0,4] |
 | NAM-MLP | 0,000 [-0,002; 0,002] | 0,0000 [-0,0007; 0,0007] | 0,6 [-0,0; 1,3] | 0,3 [-0,4; 1,1] |
+| NAM-MLP, tinh chỉnh | -0,000 [-0,002; 0,002] | 0,0002 [-0,0003; 0,0008] | **0,8 [0,1; 1,4]** | 0,1 [-0,6; 0,9] |
 | NA2M | 0,002 [-0,000; 0,003] | 0,0001 [-0,0005; 0,0007] | **0,7 [0,1; 1,3]** | 0,0 [-0,6; 0,8] |
 
 ![Chênh lệch ROC-AUC tuần](figures/e2_roc_auc_diff.png)
@@ -56,19 +60,19 @@ XGBoost `scale_pos_weight` với tham số đã tinh chỉnh giữ cố định,
 
 Mười biến hoặc term đứng đầu theo từng mô hình (XGBoost: mean |SHAP| trên test; EBM: mean |score| trên train; NAM: mean |f| trên test sau khi trừ trung bình trên train):
 
-| Hạng | XGBoost (SHAP) | EBM | NAM-MLP | NA2M |
-|---|---|---|---|---|
-| 1 | `hist_mean` | `hist_mean` | `hist_mean` | `hist_mean & lu_street_row` |
-| 2 | `lu_res_multi` | `lu_res_multi` | `lu_res_multi` | `lu_res_single & lu_res_multi` |
-| 3 | `ring1_52w` | `lu_street_row` | `ring1_52w` | `ring1_52w` |
-| 4 | `lag_52w` | `ring1_52w` | `lag_52w` | `lu_res_multi` |
-| 5 | `lu_street_row` | `renter_share` | `lu_street_row` | `hist_mean & pop_density` |
-| 6 | `ring1_26w` | `week_of_year` | `renter_share` | `hist_mean` |
-| 7 | `renter_share` | `vacancy` | `ring2_4w` | `week_of_year` |
-| 8 | `ring2_4w` | `lu_res_single & lu_res_multi` | `lu_transport_utility` | `ring2_4w` |
-| 9 | `lu_res_single` | `hist_mean & lu_street_row` | `week_of_year` | `lag_52w & lu_street_row` |
-| 10 | `lag_26w` | `ring2_4w` | `median_income` | `temp_c & renter_share` |
+| Hạng | XGBoost (SHAP) | EBM | NAM-MLP, tinh chỉnh | NAM-MLP | NA2M |
+|---|---|---|---|---|---|
+| 1 | `hist_mean` | `hist_mean` | `hist_mean` | `hist_mean` | `lu_res_multi` |
+| 2 | `lu_res_multi` | `lu_res_multi` | `lu_res_multi` | `lu_res_multi` | `hist_mean` |
+| 3 | `ring1_52w` | `lu_street_row` | `ring1_52w` | `ring1_52w` | `lu_street_row` |
+| 4 | `lag_52w` | `ring1_52w` | `lag_52w` | `lag_52w` | `renter_share` |
+| 5 | `lu_street_row` | `renter_share` | `renter_share` | `lu_street_row` | `lu_res_single` |
+| 6 | `ring1_26w` | `week_of_year` | `lu_street_row` | `renter_share` | `ring1_52w` |
+| 7 | `renter_share` | `vacancy` | `ring2_4w` | `ring2_4w` | `lag_52w` |
+| 8 | `ring2_4w` | `lu_res_single & lu_res_multi` | `lu_transport_utility` | `lu_transport_utility` | `week_of_year` |
+| 9 | `lu_res_single` | `hist_mean & lu_street_row` | `week_of_year` | `week_of_year` | `ring2_4w` |
+| 10 | `lag_26w` | `ring2_4w` | `ring1_26w` | `median_income` | `lu_res_single & lu_res_multi` |
 
-Shape function của sáu biến đứng đầu theo NAM-MLP: đường xanh là trung bình của 5 thành viên ensemble, dải mờ là ±1 độ lệch chuẩn giữa các thành viên; EBM vẽ theo bin. Mỗi đường được trừ trung bình của nó trên lưới phân vị của train, nên chỉ so được hình dạng, không so được mức. Ở hai đầu trục dữ liệu thưa, dải bất định của NAM rộng ra và hai mô hình có thể lệch nhau.
+Shape function của sáu biến đứng đầu theo NAM-MLP, tinh chỉnh: đường xanh là trung bình của 5 thành viên ensemble, dải mờ là ±1 độ lệch chuẩn giữa các thành viên; EBM vẽ theo bin. Mỗi đường được trừ trung bình của nó trên lưới phân vị của train, nên chỉ so được hình dạng, không so được mức. Ở hai đầu trục dữ liệu thưa, dải bất định của NAM rộng ra và hai mô hình có thể lệch nhau.
 
 ![Shape function](figures/e2_shapes.png)
