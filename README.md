@@ -174,6 +174,12 @@ Notebook GPU `kaggle/e3_xai/` gắn output của `crimexai-e1-tuning`, `crimexai
 .venv/bin/kaggle kernels output thesonmai/crimexai-e3-xai -p experiments/kaggle/e3_xai
 ```
 
+Báo cáo `reports/e3_report.md` và các hình `reports/figures/e3_*.png` sinh từ kết quả đã commit, chạy trên máy trong vài giây:
+
+```bash
+.venv/bin/python -m crime_xai.reports.xai_report
+```
+
 ## Cấu trúc
 
 ```

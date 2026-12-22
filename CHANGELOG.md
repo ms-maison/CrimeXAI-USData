@@ -35,3 +35,4 @@ Lịch sử thay đổi của bảng đặc trưng (Kaggle Dataset) và pipeline
 - E2: EBM (`e2_ebm`, notebook CPU), NAM-ExU, NAM-MLP và NA2M trên các cặp của EBM (`e2_nam`, notebook GPU), bootstrap so với E1.
 - Purify các term cặp của NA2M; tinh chỉnh NAM-MLP và NAM-ExU bằng Optuna (`e2_tuning`, notebook GPU); bảng shape function ghi bằng nén zstd.
 - E3: KernelSHAP, LIME và ALE trên XGBoost và NAM-MLP, so với TreeSHAP và với đáp án chuẩn của NAM; đồng thuận, deletion/insertion, ổn định (`e3_xai`, notebook GPU).
+- Báo cáo E3 `reports/e3_report.md` (`crime_xai.reports.xai_report`).
