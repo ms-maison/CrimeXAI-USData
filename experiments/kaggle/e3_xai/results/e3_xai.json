@@ -1,0 +1,91 @@
+{
+  "exp_id": "e3_xai",
+  "models": {
+    "xgb": {
+      "exp_id": "e1_xgb_weighted_tuned",
+      "code_commit": "5c2e690",
+      "device": "cuda",
+      "panel_sha256": "1dfdbf38ef00988a78a0887380771119a1366b586f061a88cf56f495248c1c27"
+    },
+    "nam": {
+      "exp_id": "e2_nam_mlp_tuned",
+      "code_commit": "043f303",
+      "device": "cuda",
+      "panel_sha256": "1dfdbf38ef00988a78a0887380771119a1366b586f061a88cf56f495248c1c27"
+    }
+  },
+  "dataset": {
+    "file": "panel_dwelling.parquet",
+    "sha256": "1dfdbf38ef00988a78a0887380771119a1366b586f061a88cf56f495248c1c27",
+    "built_from": "952b5e5",
+    "matches_manifest": true
+  },
+  "code_commit": "faf3f3b",
+  "seed": 42,
+  "device": "cuda",
+  "versions": {
+    "xgboost": "3.4.1",
+    "torch": "2.11.0+cu130",
+    "shap": "0.54.1",
+    "lime": "0.2.0.1"
+  },
+  "config": {
+    "seed": 42,
+    "top_k": 10,
+    "instances": {
+      "top_share": 0.05,
+      "per_stratum": 500
+    },
+    "background_rows": 100,
+    "kernel_shap": {
+      "nsamples": "auto",
+      "l1_reg": false
+    },
+    "lime": {
+      "train_rows": 20000,
+      "num_samples": 5000
+    },
+    "removal": {
+      "per_stratum": 150,
+      "background_rows": 25
+    },
+    "stability": {
+      "per_stratum": 25,
+      "lime_seeds": 10,
+      "kernel_shap_seeds": 5,
+      "xgb_seeds": 5
+    },
+    "effects": {
+      "features": 8,
+      "rows": 50000,
+      "bins": 32
+    }
+  },
+  "n_instances": {
+    "TP": 500,
+    "FP": 500,
+    "FN": 500,
+    "TN": 500
+  },
+  "xgb_seed_roc_auc": [
+    0.7326267274430854,
+    0.7333687484131018,
+    0.7336613321966657,
+    0.7333580902737971,
+    0.7338483784544712
+  ],
+  "nam_members": 5,
+  "runtime_s": {
+    "setup": 9.4,
+    "explain_xgb": 1385.7,
+    "explain_nam": 6725.5,
+    "agreement": 1.4,
+    "removal": 148.4,
+    "global": 53.2,
+    "stability_seeds_xgb": 374.8,
+    "stability_seeds_nam": 1501.6,
+    "stability": 237.8,
+    "effects": 10.8,
+    "total": 10453.3
+  }
+}

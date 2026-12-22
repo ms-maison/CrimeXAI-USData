@@ -20,6 +20,9 @@ experiments/**/ckpt/
 *.parquet
 # Shape functions of the glass-box models are small and feed E3.
 !experiments/kaggle/*/shapes/*.parquet
+# Per-row E3 attributions are kept except the full local table (10 MB, on Kaggle).
+!experiments/kaggle/*/attributions/*.parquet
+experiments/kaggle/*/attributions/e3_local.parquet
 *.joblib
 *.pt
 
